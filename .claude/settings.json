@@ -15,5 +15,18 @@
       "Bash(git ls-remote *)",
       "Bash(python3 -m compileall *)"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "zollo-platform": {
+      "source": {
+        "source": "github",
+        "repo": "zollo/platform"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "zollo-platform@zollo-platform": true,
+    "mattpocock-skills@zollo-platform": true,
+    "logo-design@zollo-platform": true
   }
 }
