@@ -3,17 +3,32 @@ import { api, ApiError } from "../api/client";
 import { clientSetups, mcpUrl, type ClientId } from "../lib/mcp";
 import type { ApiKey } from "../types";
 
+// navigator.clipboard only exists on HTTPS (or localhost); plain-HTTP installs fall back
+// to the legacy copy command.
 async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    return false;
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      area.remove();
+    }
   }
 }
 
 function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
-  const [done, setDone] = useState(false);
+  const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   return (
     <button
       type="button"
@@ -21,13 +36,11 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
       aria-label={label}
       title={label}
       onClick={async () => {
-        if (await copyText(text)) {
-          setDone(true);
-          setTimeout(() => setDone(false), 1500);
-        }
+        setState((await copyText(text)) ? "done" : "failed");
+        setTimeout(() => setState("idle"), 2500);
       }}
     >
-      {done ? "Copied" : "Copy"}
+      {state === "done" ? "Copied" : state === "failed" ? "Select and copy" : "Copy"}
     </button>
   );
 }
@@ -67,7 +80,9 @@ export default function Integrations() {
     api
       .get<ApiKey[]>("/api/api-keys")
       .then(setKeys)
-      .catch(() => {});
+      .catch((err) =>
+        setError(err instanceof ApiError ? err.message : "Couldn't load your API keys"),
+      );
   useEffect(() => {
     void load();
   }, []);
@@ -110,7 +125,8 @@ export default function Integrations() {
         <h2>1. Create an API key</h2>
         <p className="muted small">
           A key acts as you (it can't change your password or make more keys). Make one per app
-          so you can revoke them separately.
+          so you can revoke them separately. Changing your password doesn't revoke keys: revoke
+          any key you think has leaked.
         </p>
         {error && <div className="alert error">{error}</div>}
         {created?.key && (

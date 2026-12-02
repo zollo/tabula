@@ -108,7 +108,7 @@ def create_mcp(app: FastAPI) -> OpenAPIMCP:
         title="Tabula",
         version=settings.app_version,
         instructions=INSTRUCTIONS,
-        website_url=settings.public_url,
+        website_url=settings.public_url or None,
         excluded=EXCLUDED,
         resolve_user=_resolve_user,
         unauthorized_detail=UNAUTHORIZED,

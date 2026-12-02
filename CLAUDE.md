@@ -78,7 +78,7 @@ npm test             # vitest
 - **Tests** run the real app on SQLite with `NullPool` (`DB_NULL_POOL`). They never touch Redis, a browser or a real platform: the `queued` fixture captures `dispatch.enqueue_backfill` (`("backfill@browser", id)` for the browser queue), `fake_platform` replaces `platforms.get_client` with a `FakeClient`, and `tests/test_browser.py` drives browser clients with a `FakeDriver` replaying captured JSON. Worker logic is tested by calling `scan_service` directly.
 - **Celery tasks** run each invocation in a fresh `asyncio.run`; use `db.create_worker_engine()` (NullPool, disposed per run), never the shared engine.
 - SQLite returns naive datetimes; compare through `tracking_service._aware` or keep comparisons in SQL.
-- Relationships use `lazy="raise"` except `Tracking.social_account` (`selectin`): load what you need explicitly in async code.
+- Relationships use `lazy="raise"` except `Tracking.social_account` and `ApiKey.user` (`selectin`): load what you need explicitly in async code.
 - After `commit()`, `await db.refresh(obj)` before returning ORM rows: `updated_at` is server-side.
 - Don't annotate 204 routes with `-> None`; return `Response(status_code=204)`.
 - bcrypt ≥ 5 raises on passwords > 72 bytes; `zollo_platform.security` truncates explicitly.

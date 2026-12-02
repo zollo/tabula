@@ -128,3 +128,9 @@ def test_access_log_redacts_keys():
         assert handler.filter(record)
     assert "tabula_secret" not in record.getMessage()
     assert "/mcp?key=[redacted]&x=1" in record.getMessage()
+
+
+def test_blank_names_are_rejected(client, user):
+    _, alice = user
+    assert client.post("/api/api-keys", json={"name": "   "}, headers=alice).status_code == 422
+    assert _create(client, alice, "  Claude  ")["name"] == "Claude"

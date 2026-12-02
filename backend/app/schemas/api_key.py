@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class ApiKeyCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=120, description="A label, e.g. 'Claude'.")
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] = (
+        Field(description="A label, e.g. 'Claude'.")
+    )
 
 
 class ApiKeyRead(BaseModel):
