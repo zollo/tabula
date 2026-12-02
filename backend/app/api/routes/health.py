@@ -1,9 +1,8 @@
 """Liveness/readiness endpoints and build info."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Response
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Depends
+from zollo_platform.health import health_router
 
 from app.api.deps import get_current_user
 from app.config import settings
@@ -12,24 +11,9 @@ from app.models.user import User
 from app.schemas.meta import BuildInfo
 
 router = APIRouter(tags=["health"])
-
-
-@router.get("/health", operation_id="health")
-async def health() -> dict:
-    """Liveness — always cheap, no dependencies."""
-    return {"status": "ok", "env": settings.env}
-
-
-@router.get("/health/ready", operation_id="readiness")
-async def readiness(response: Response, db: AsyncSession = Depends(get_db)) -> dict:
-    """Readiness — checks the database; 503 when it is unreachable."""
-    db_ok = True
-    try:
-        await db.execute(text("SELECT 1"))
-    except Exception:
-        db_ok = False
-        response.status_code = 503
-    return {"database": db_ok}
+# GET /health (liveness) and GET /health/ready (database), the same in every Zollo app.
+# The probes take this router's "health" tag.
+router.include_router(health_router(get_db, env=settings.env, tags=[]))
 
 
 @router.get("/build-info", response_model=BuildInfo, tags=["meta"], operation_id="build_info")

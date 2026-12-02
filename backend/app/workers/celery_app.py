@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from celery import Celery
+from celery.signals import setup_logging
+from zollo_platform.observability import configure_logging
 
 from app.config import settings
 
@@ -31,6 +33,14 @@ celery_app.conf.update(
         }
     },
 )
+
+
+
+@setup_logging.connect
+def _json_logs(**_: object) -> None:
+    """Worker and beat log JSON lines to stdout like the API, instead of Celery's format."""
+    configure_logging("tabula-worker")
+
 
 celery_app.autodiscover_tasks(["app.workers"])
 
