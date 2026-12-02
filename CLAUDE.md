@@ -97,7 +97,6 @@ The repo is **squash-merge only**, with the squash commit title = PR title. The 
 ## Deployments
 
 - `docker-compose.yml` (+ dev override) — local/dev; builds images from source.
-- `deploy/truenas/` — TrueNAS SCALE compose using the published GHCR images (backend, browser, frontend); only the frontend port (default 30082) is published.
 - `charts/tabula/` — Helm chart, published by CI to `oci://ghcr.io/zollo/charts/tabula` (version = release). Names, labels, Services, PodDisruptionBudgets, the optional `metrics.serviceMonitor` and the Celery Deployments (`zollo-app.worker`: worker, browser worker, and beat as a Recreate singleton) come from the `zollo-app` library chart (zollo/platform `charts/zollo-app`); the Postgres pod uses `stablePodLabels`, so a release doesn't restart the database. Run `helm dependency build charts/tabula` before `helm lint` or `helm template`. The backend runs `alembic upgrade head` in an init container and scales horizontally; so do the workers (`worker.replicas`, `browserWorker.replicas` or `browserWorker.keda`, which then owns the replica count). `beat` stays at 1 replica.
 - Project docs also live in Notion (Joe's preference); keep this file and the README as the in-repo reference.
 

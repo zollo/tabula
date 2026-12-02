@@ -146,12 +146,6 @@ settings (sign-up, platforms, scan limits, backfill cap, credentials) are edited
 by admins in the app. The frontend proxies `/api` to the backend, so only one
 port needs to be published; put your own HTTPS reverse proxy in front of it.
 
-### TrueNAS SCALE
-
-[`deploy/truenas/`](deploy/truenas/) has a compose file that uses the prebuilt
-images, publishes a single port (30082), and keeps Postgres on a dataset you
-can snapshot. See its [README](deploy/truenas/README.md).
-
 ### Kubernetes (Helm)
 
 The chart needs `SECRET_KEY` and `POSTGRES_PASSWORD`, either from a Secret you
@@ -270,7 +264,7 @@ Create client → Web application** with your public URL as an *Authorized
 JavaScript origin* and `<TABULA_PUBLIC_URL>/auth/google/callback` as the
 *Authorized redirect URI*, exactly. Google only accepts `https://` redirects on
 a public domain (plus `http://localhost`), so a LAN address like
-`http://truenas.local:30082` won't work.
+`http://nas.local:8080` won't work.
 
 ### Admins
 
