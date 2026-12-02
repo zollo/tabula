@@ -1,0 +1,1573 @@
+{
+  "server": "tabula",
+  "transport": "streamable-http",
+  "path": "/mcp",
+  "auth": "Authorization: Bearer <API key>",
+  "generated_from": "openapi.json (one tool per operationId)",
+  "excluded_operations": {
+    "auth_config": "Only tells the sign-in page what to render.",
+    "create_api_key": "API keys can't manage API keys.",
+    "create_browser_session": "Saved browser logins are admin configuration.",
+    "create_user": "Account management stays in the web UI.",
+    "delete_browser_session": "Saved browser logins are admin configuration.",
+    "delete_user": "Account management stays in the web UI.",
+    "export_posts": "Returns a file download; list_posts returns the same posts as data.",
+    "get_system_settings": "Admin configuration (platform credentials) stays in the web UI.",
+    "google_authorize": "Browser sign-in flow.",
+    "google_link": "Browser sign-in flow; needs a password sign-in.",
+    "google_login": "Browser sign-in flow.",
+    "google_unlink": "Needs a password sign-in, not an API key.",
+    "health": "Infrastructure probe.",
+    "list_api_keys": "API keys can't manage API keys.",
+    "list_browser_sessions": "Saved browser logins are admin configuration.",
+    "list_users": "Account management stays in the web UI.",
+    "login": "MCP clients authenticate with an API key.",
+    "readiness": "Infrastructure probe.",
+    "register": "MCP clients authenticate with an API key.",
+    "revoke_api_key": "API keys can't manage API keys.",
+    "update_browser_session": "Saved browser logins are admin configuration.",
+    "update_me": "Changing the password needs a password sign-in, not an API key.",
+    "update_system_settings": "Admin configuration (platform credentials) stays in the web UI.",
+    "update_user": "Account management stays in the web UI."
+  },
+  "tools": [
+    {
+      "name": "build_info",
+      "title": "Build Info",
+      "description": "Current build plus the URLs integrations need. Requires authentication.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "git_commit": {
+            "type": "string",
+            "title": "Git Commit"
+          },
+          "build_time": {
+            "type": "string",
+            "title": "Build Time"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "public_url": {
+            "type": "string",
+            "title": "Public Url"
+          },
+          "api_docs_url": {
+            "type": "string",
+            "title": "Api Docs Url"
+          },
+          "openapi_url": {
+            "type": "string",
+            "title": "Openapi Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "git_commit",
+          "build_time",
+          "environment",
+          "public_url",
+          "api_docs_url",
+          "openapi_url"
+        ],
+        "title": "BuildInfo"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_tracking",
+      "title": "Create Tracking",
+      "description": "Start tracking an account. A new account's history is backfilled in the background.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "$ref": "#/$defs/Platform"
+          },
+          "handle": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Handle",
+            "description": "Handle (with or without @) or a profile URL."
+          },
+          "scan_interval_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10080.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Interval Minutes",
+            "description": "Minutes between scans; defaults to the system default and can't be below the system minimum (see get_tracking_options)."
+          }
+        },
+        "required": [
+          "platform",
+          "handle"
+        ],
+        "$defs": {
+          "Platform": {
+            "type": "string",
+            "enum": [
+              "x",
+              "bluesky",
+              "reddit"
+            ],
+            "title": "Platform"
+          }
+        }
+      },
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "scan_interval_minutes": {
+            "type": "integer",
+            "title": "Scan Interval Minutes"
+          },
+          "is_paused": {
+            "type": "boolean",
+            "title": "Is Paused"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "social_account": {
+            "$ref": "#/$defs/SocialAccountRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "scan_interval_minutes",
+          "is_paused",
+          "created_at",
+          "social_account"
+        ],
+        "title": "TrackingRead",
+        "$defs": {
+          "BackfillStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "complete",
+              "failed"
+            ],
+            "title": "BackfillStatus"
+          },
+          "Platform": {
+            "type": "string",
+            "enum": [
+              "x",
+              "bluesky",
+              "reddit"
+            ],
+            "title": "Platform"
+          },
+          "SocialAccountRead": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
+              },
+              "platform": {
+                "$ref": "#/$defs/Platform"
+              },
+              "handle": {
+                "type": "string",
+                "title": "Handle"
+              },
+              "display_name": {
+                "type": "string",
+                "title": "Display Name"
+              },
+              "avatar_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Avatar Url"
+              },
+              "profile_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Profile Url"
+              },
+              "scan_interval_minutes": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Scan Interval Minutes"
+              },
+              "last_scanned_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Scanned At"
+              },
+              "next_scan_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Next Scan At"
+              },
+              "last_error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Error"
+              },
+              "backfill_status": {
+                "$ref": "#/$defs/BackfillStatus"
+              },
+              "backfill_finished_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Backfill Finished At"
+              },
+              "post_count": {
+                "type": "integer",
+                "title": "Post Count"
+              }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "platform",
+              "handle",
+              "display_name",
+              "avatar_url",
+              "profile_url",
+              "scan_interval_minutes",
+              "last_scanned_at",
+              "next_scan_at",
+              "last_error",
+              "backfill_status",
+              "backfill_finished_at",
+              "post_count"
+            ],
+            "title": "SocialAccountRead"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_tracking",
+      "title": "Delete Tracking",
+      "description": "Stop tracking. The archive is kept and resumes if anyone tracks the account again.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tracking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tracking Id"
+          }
+        },
+        "required": [
+          "tracking_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_account",
+      "title": "Get Account",
+      "description": "A tracked social account: profile, scan status and backfill progress.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          }
+        },
+        "required": [
+          "account_id"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "platform": {
+            "$ref": "#/$defs/Platform"
+          },
+          "handle": {
+            "type": "string",
+            "title": "Handle"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "profile_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Url"
+          },
+          "scan_interval_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Interval Minutes"
+          },
+          "last_scanned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Scanned At"
+          },
+          "next_scan_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Scan At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "backfill_status": {
+            "$ref": "#/$defs/BackfillStatus"
+          },
+          "backfill_finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backfill Finished At"
+          },
+          "post_count": {
+            "type": "integer",
+            "title": "Post Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "platform",
+          "handle",
+          "display_name",
+          "avatar_url",
+          "profile_url",
+          "scan_interval_minutes",
+          "last_scanned_at",
+          "next_scan_at",
+          "last_error",
+          "backfill_status",
+          "backfill_finished_at",
+          "post_count"
+        ],
+        "title": "SocialAccountRead",
+        "$defs": {
+          "BackfillStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "complete",
+              "failed"
+            ],
+            "title": "BackfillStatus"
+          },
+          "Platform": {
+            "type": "string",
+            "enum": [
+              "x",
+              "bluesky",
+              "reddit"
+            ],
+            "title": "Platform"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_tracking",
+      "title": "Get Tracking",
+      "description": "One of your trackings.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tracking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tracking Id"
+          }
+        },
+        "required": [
+          "tracking_id"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "scan_interval_minutes": {
+            "type": "integer",
+            "title": "Scan Interval Minutes"
+          },
+          "is_paused": {
+            "type": "boolean",
+            "title": "Is Paused"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "social_account": {
+            "$ref": "#/$defs/SocialAccountRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "scan_interval_minutes",
+          "is_paused",
+          "created_at",
+          "social_account"
+        ],
+        "title": "TrackingRead",
+        "$defs": {
+          "BackfillStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "complete",
+              "failed"
+            ],
+            "title": "BackfillStatus"
+          },
+          "Platform": {
+            "type": "string",
+            "enum": [
+              "x",
+              "bluesky",
+              "reddit"
+            ],
+            "title": "Platform"
+          },
+          "SocialAccountRead": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
+              },
+              "platform": {
+                "$ref": "#/$defs/Platform"
+              },
+              "handle": {
+                "type": "string",
+                "title": "Handle"
+              },
+              "display_name": {
+                "type": "string",
+                "title": "Display Name"
+              },
+              "avatar_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Avatar Url"
+              },
+              "profile_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Profile Url"
+              },
+              "scan_interval_minutes": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Scan Interval Minutes"
+              },
+              "last_scanned_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Scanned At"
+              },
+              "next_scan_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Next Scan At"
+              },
+              "last_error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Error"
+              },
+              "backfill_status": {
+                "$ref": "#/$defs/BackfillStatus"
+              },
+              "backfill_finished_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Backfill Finished At"
+              },
+              "post_count": {
+                "type": "integer",
+                "title": "Post Count"
+              }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "platform",
+              "handle",
+              "display_name",
+              "avatar_url",
+              "profile_url",
+              "scan_interval_minutes",
+              "last_scanned_at",
+              "next_scan_at",
+              "last_error",
+              "backfill_status",
+              "backfill_finished_at",
+              "post_count"
+            ],
+            "title": "SocialAccountRead"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_tracking_options",
+      "title": "Get Tracking Options",
+      "description": "Platforms users may track and the scan-frequency limits.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "properties": {
+          "platforms": {
+            "items": {
+              "$ref": "#/$defs/PlatformOption"
+            },
+            "type": "array",
+            "title": "Platforms"
+          },
+          "min_scan_interval_minutes": {
+            "type": "integer",
+            "title": "Min Scan Interval Minutes"
+          },
+          "default_scan_interval_minutes": {
+            "type": "integer",
+            "title": "Default Scan Interval Minutes"
+          },
+          "max_trackings_per_user": {
+            "type": "integer",
+            "title": "Max Trackings Per User"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platforms",
+          "min_scan_interval_minutes",
+          "default_scan_interval_minutes",
+          "max_trackings_per_user"
+        ],
+        "title": "TrackingOptions",
+        "$defs": {
+          "Platform": {
+            "type": "string",
+            "enum": [
+              "x",
+              "bluesky",
+              "reddit"
+            ],
+            "title": "Platform"
+          },
+          "PlatformOption": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/Platform"
+              },
+              "label": {
+                "type": "string",
+                "title": "Label"
+              },
+              "enabled": {
+                "type": "boolean",
+                "title": "Enabled"
+              },
+              "configured": {
+                "type": "boolean",
+                "title": "Configured"
+              }
+            },
+            "type": "object",
+            "required": [
+              "value",
+              "label",
+              "enabled",
+              "configured"
+            ],
+            "title": "PlatformOption"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_posts",
+      "title": "List Posts",
+      "description": "Archived posts of a tracked account, newest first, with text search and filters.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text search",
+            "title": "Q"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PostKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 200,
+            "minimum": 1,
+            "default": 50,
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "title": "Offset"
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "$defs": {
+          "PostKind": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reply",
+              "repost",
+              "quote",
+              "comment"
+            ],
+            "title": "PostKind"
+          }
+        }
+      },
+      "outputSchema": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/PostRead"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "PostPage",
+        "$defs": {
+          "PostKind": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reply",
+              "repost",
+              "quote",
+              "comment"
+            ],
+            "title": "PostKind"
+          },
+          "PostRead": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
+              },
+              "external_id": {
+                "type": "string",
+                "title": "External Id"
+              },
+              "kind": {
+                "$ref": "#/$defs/PostKind"
+              },
+              "url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Url"
+              },
+              "text": {
+                "type": "string",
+                "title": "Text"
+              },
+              "posted_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Posted At"
+              },
+              "media": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "title": "Media"
+              },
+              "metrics": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Metrics"
+              },
+              "fetched_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Fetched At"
+              }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "external_id",
+              "kind",
+              "url",
+              "text",
+              "posted_at",
+              "media",
+              "metrics",
+              "fetched_at"
+            ],
+            "title": "PostRead"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_trackings",
+      "title": "List Trackings",
+      "description": "Your trackings (each with its social account, scan schedule and post count).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "all_users": {
+            "type": "boolean",
+            "description": "Admins only: every user's trackings.",
+            "default": false,
+            "title": "All Users"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/TrackingRead"
+            },
+            "title": "Response List Trackings"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "$defs": {
+          "BackfillStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "complete",
+              "failed"
+            ],
+            "title": "BackfillStatus"
+          },
+          "Platform": {
+            "type": "string",
+            "enum": [
+              "x",
+              "bluesky",
+              "reddit"
+            ],
+            "title": "Platform"
+          },
+          "SocialAccountRead": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
+              },
+              "platform": {
+                "$ref": "#/$defs/Platform"
+              },
+              "handle": {
+                "type": "string",
+                "title": "Handle"
+              },
+              "display_name": {
+                "type": "string",
+                "title": "Display Name"
+              },
+              "avatar_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Avatar Url"
+              },
+              "profile_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Profile Url"
+              },
+              "scan_interval_minutes": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Scan Interval Minutes"
+              },
+              "last_scanned_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Scanned At"
+              },
+              "next_scan_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Next Scan At"
+              },
+              "last_error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Error"
+              },
+              "backfill_status": {
+                "$ref": "#/$defs/BackfillStatus"
+              },
+              "backfill_finished_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Backfill Finished At"
+              },
+              "post_count": {
+                "type": "integer",
+                "title": "Post Count"
+              }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "platform",
+              "handle",
+              "display_name",
+              "avatar_url",
+              "profile_url",
+              "scan_interval_minutes",
+              "last_scanned_at",
+              "next_scan_at",
+              "last_error",
+              "backfill_status",
+              "backfill_finished_at",
+              "post_count"
+            ],
+            "title": "SocialAccountRead"
+          },
+          "TrackingRead": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
+              },
+              "user_id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "User Id"
+              },
+              "scan_interval_minutes": {
+                "type": "integer",
+                "title": "Scan Interval Minutes"
+              },
+              "is_paused": {
+                "type": "boolean",
+                "title": "Is Paused"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Created At"
+              },
+              "social_account": {
+                "$ref": "#/$defs/SocialAccountRead"
+              }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "user_id",
+              "scan_interval_minutes",
+              "is_paused",
+              "created_at",
+              "social_account"
+            ],
+            "title": "TrackingRead"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "scan_tracking_now",
+      "title": "Scan Now",
+      "description": "Scan within a minute instead of waiting for the schedule (works while paused).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tracking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tracking Id"
+          }
+        },
+        "required": [
+          "tracking_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "update_tracking",
+      "title": "Update Tracking",
+      "description": "Change the scan frequency, or pause/resume scanning.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tracking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tracking Id"
+          },
+          "scan_interval_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10080.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Interval Minutes"
+          },
+          "is_paused": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Paused"
+          }
+        },
+        "required": [
+          "tracking_id"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "scan_interval_minutes": {
+            "type": "integer",
+            "title": "Scan Interval Minutes"
+          },
+          "is_paused": {
+            "type": "boolean",
+            "title": "Is Paused"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "social_account": {
+            "$ref": "#/$defs/SocialAccountRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "scan_interval_minutes",
+          "is_paused",
+          "created_at",
+          "social_account"
+        ],
+        "title": "TrackingRead",
+        "$defs": {
+          "BackfillStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "complete",
+              "failed"
+            ],
+            "title": "BackfillStatus"
+          },
+          "Platform": {
+            "type": "string",
+            "enum": [
+              "x",
+              "bluesky",
+              "reddit"
+            ],
+            "title": "Platform"
+          },
+          "SocialAccountRead": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
+              },
+              "platform": {
+                "$ref": "#/$defs/Platform"
+              },
+              "handle": {
+                "type": "string",
+                "title": "Handle"
+              },
+              "display_name": {
+                "type": "string",
+                "title": "Display Name"
+              },
+              "avatar_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Avatar Url"
+              },
+              "profile_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Profile Url"
+              },
+              "scan_interval_minutes": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Scan Interval Minutes"
+              },
+              "last_scanned_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Scanned At"
+              },
+              "next_scan_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Next Scan At"
+              },
+              "last_error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Error"
+              },
+              "backfill_status": {
+                "$ref": "#/$defs/BackfillStatus"
+              },
+              "backfill_finished_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Backfill Finished At"
+              },
+              "post_count": {
+                "type": "integer",
+                "title": "Post Count"
+              }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "platform",
+              "handle",
+              "display_name",
+              "avatar_url",
+              "profile_url",
+              "scan_interval_minutes",
+              "last_scanned_at",
+              "next_scan_at",
+              "last_error",
+              "backfill_status",
+              "backfill_finished_at",
+              "post_count"
+            ],
+            "title": "SocialAccountRead"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "whoami",
+      "title": "Me",
+      "description": "The authenticated user.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "role": {
+            "$ref": "#/$defs/UserRole"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "can_track": {
+            "type": "boolean",
+            "title": "Can Track"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password"
+          },
+          "google_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Google Email"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "role",
+          "is_active",
+          "is_enabled",
+          "can_track",
+          "has_password",
+          "created_at"
+        ],
+        "title": "UserRead",
+        "$defs": {
+          "UserRole": {
+            "type": "string",
+            "enum": [
+              "user",
+              "admin"
+            ],
+            "title": "UserRole"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

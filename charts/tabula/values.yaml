@@ -245,7 +245,7 @@ ingress:
   enabled: false
   className: ""
   annotations: {}
-  # -- Hostnames. Each gets /api, /docs, /redoc, /openapi.json -> backend and
+  # -- Hostnames. Each gets /api, /mcp, /docs, /redoc, /openapi.json -> backend and
   # everything else -> frontend.
   hosts:
     - tabula.example.com

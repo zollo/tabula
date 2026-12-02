@@ -4,13 +4,15 @@ from __future__ import annotations
 import uuid
 
 import jwt
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Invalid, NotFound
-from app.core.security import decode_access_token, hash_password, verify_password
+from app.core.security import decode_access_token, hash_password, is_api_key, verify_password
+from app.models.api_key import ApiKey
 from app.models.tracking import Tracking
 from app.models.user import User, UserRole
+from app.services import api_key_service
 
 
 async def get_by_email(db: AsyncSession, email: str) -> User | None:
@@ -55,7 +57,9 @@ async def create_user(
 
 
 async def resolve_token(db: AsyncSession, token: str) -> User | None:
-    """Return the active user behind a session JWT."""
+    """Return the active user behind a session JWT or a personal API key."""
+    if is_api_key(token):
+        return await api_key_service.resolve_key(db, token)
     try:
         payload = decode_access_token(token)
         user_id = uuid.UUID(str(payload.get("sub")))
@@ -136,6 +140,8 @@ async def delete_user(db: AsyncSession, actor: User, user_id: uuid.UUID) -> None
     accounts = [t.social_account for t in trackings]
     for t in trackings:
         await db.delete(t)
+    # The FK cascades on Postgres; SQLite doesn't enforce it.
+    await db.execute(delete(ApiKey).where(ApiKey.user_id == user.id))
     await db.delete(user)
     await db.flush()
     for account in accounts:

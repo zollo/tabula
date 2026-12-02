@@ -143,3 +143,13 @@ export interface BuildInfo {
   api_docs_url: string;
   openapi_url: string;
 }
+
+export interface ApiKey {
+  id: string;
+  name: string;
+  prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+  // Only in the response that creates the key.
+  key?: string;
+}

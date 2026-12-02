@@ -285,7 +285,9 @@ logins). The last active admin can't be demoted, deactivated or deleted.
 Everything the web app does goes through a REST API under `/api`. Interactive
 docs are served at `/docs`, and the OpenAPI spec is in
 [`docs/openapi.json`](docs/openapi.json) and attached to each release.
-Authenticate with `Authorization: Bearer <token>` from `POST /api/auth/login`.
+Authenticate with `Authorization: Bearer <token>`: a session token from
+`POST /api/auth/login`, or a personal API key (`tabula_…`) created under
+**Account → AI tools**.
 
 | Operation | Purpose |
 |---|---|
@@ -297,6 +299,17 @@ Authenticate with `Authorization: Bearer <token>` from `POST /api/auth/login`.
 | `GET /api/accounts/{id}/export?format=json\|pdf` | Download the archive (same filters) |
 | `GET/PATCH /api/settings` | System settings (admin) |
 | `GET/POST/PATCH/DELETE /api/users` | User management (admin) |
+| `GET/POST/DELETE /api/api-keys` | Your API keys (needs a password or Google sign-in, not a key) |
+
+### AI assistants (MCP)
+
+The same operations are an [MCP](https://modelcontextprotocol.io) server at
+`/mcp` (streamable HTTP), so Claude, Copilot, Cursor and other assistants can
+search your archive and manage what you track. Create an API key under
+**Account → AI tools**; that page also has the setup for each client. Clients
+that only take a URL can pass the key as `/mcp?key=tabula_…`. The tool list is
+in [`docs/mcp-tools.json`](docs/mcp-tools.json) and attached to each release;
+account management, admin settings and file exports stay in the web app.
 
 ## Development
 

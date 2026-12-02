@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_optional_user
+from app.api.deps import get_current_user, get_optional_user, get_session_user
 from app.config import settings
 from app.core.security import create_access_token
 from app.db import get_db
@@ -70,7 +70,7 @@ async def me(user: User = Depends(get_current_user)) -> User:
 @router.patch("/me", response_model=UserRead, operation_id="update_me")
 async def update_me(
     payload: MeUpdate,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_session_user),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     """Change your display name or password (the current password is required if you have one)."""
@@ -117,7 +117,7 @@ async def google_login(payload: GoogleCallback, db: AsyncSession = Depends(get_d
 @router.post("/google/link", response_model=UserRead, operation_id="google_link")
 async def google_link(
     payload: GoogleCallback,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_session_user),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     """Link the Google account from Google's redirect to the signed-in user."""
@@ -126,7 +126,7 @@ async def google_link(
 
 @router.delete("/google/link", response_model=UserRead, operation_id="google_unlink")
 async def google_unlink(
-    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    user: User = Depends(get_session_user), db: AsyncSession = Depends(get_db)
 ) -> User:
     """Unlink Google from the signed-in user (they must have a password)."""
     return await google_auth.unlink(db, user)

@@ -25,10 +25,14 @@ dependencies = [
     "redis==5.2.1",
     # Encrypts admin-saved platform credentials at rest.
     "cryptography==46.0.3",
+    # MCP server (streamable HTTP), mounted at /mcp.
+    "mcp==2.3.0",
+    # Runs MCP tool calls through the app in-process (zollo_platform.mcp).
+    "httpx2==2.16.2",
     # Prometheus /metrics (zollo_platform.observability).
     "prometheus-client==0.26.0",
-    # Shared Zollo Platform code: errors, DB, security, auth, health, logging/metrics.
-    "zollo-platform[crypto] @ https://github.com/zollo/platform/releases/download/py-v0.1.2/zollo_platform-0.1.2-py3-none-any.whl",
+    # Shared Zollo Platform code: errors, DB, security, auth, health, logging/metrics, MCP.
+    "zollo-platform[crypto,mcp] @ https://github.com/zollo/platform/releases/download/py-v0.1.2/zollo_platform-0.1.2-py3-none-any.whl",
 ]
 
 [project.optional-dependencies]

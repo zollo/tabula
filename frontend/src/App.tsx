@@ -7,6 +7,7 @@ import AddTracking from "./pages/AddTracking";
 import Dashboard from "./pages/Dashboard";
 import GoogleCallback from "./pages/GoogleCallback";
 import Info from "./pages/Info";
+import Integrations from "./pages/Integrations";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminSettings from "./pages/admin/AdminSettings";
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/track" element={<AddTracking />} />
         <Route path="/accounts/:id" element={<AccountView />} />
         <Route path="/account" element={<Account />} />
+        <Route path="/integrations" element={<Integrations />} />
         <Route path="/info" element={<Info />} />
       </Route>
 
