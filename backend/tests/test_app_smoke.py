@@ -73,7 +73,12 @@ def test_worker_logs_json():
 
     from app.workers import celery_app  # noqa: F401  (connects the hook)
 
-    setup_logging.send(sender=None)
-    handlers = logging.getLogger().handlers
-    assert len(handlers) == 1
-    assert type(handlers[0].formatter).__name__ == "JsonFormatter"
+    root = logging.getLogger()
+    saved_handlers, saved_level = root.handlers[:], root.level
+    try:
+        setup_logging.send(sender=None, loglevel=logging.WARNING)
+        assert root.handlers[0].formatter.service == "tabula-worker"
+        assert root.level == logging.WARNING
+    finally:
+        root.handlers = saved_handlers
+        root.setLevel(saved_level)
