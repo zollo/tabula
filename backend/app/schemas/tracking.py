@@ -43,10 +43,16 @@ class TrackingRead(BaseModel):
 
 class TrackingCreate(BaseModel):
     platform: Platform
-    # Handle (with or without @) or a profile URL.
-    handle: str = Field(min_length=1, max_length=512)
-    # Defaults to the system default; can't be below the system minimum.
-    scan_interval_minutes: int | None = Field(default=None, ge=1, le=10080)
+    handle: str = Field(
+        min_length=1, max_length=512, description="Handle (with or without @) or a profile URL."
+    )
+    scan_interval_minutes: int | None = Field(
+        default=None,
+        ge=1,
+        le=10080,
+        description="Minutes between scans; defaults to the system default and can't be "
+        "below the system minimum (see get_tracking_options).",
+    )
 
 
 class TrackingUpdate(BaseModel):

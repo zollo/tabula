@@ -1,9 +1,11 @@
-"""Write the OpenAPI spec to a file.
+"""Write the OpenAPI spec (and the MCP tool list) to files.
 
-    python -m app.openapi_export ../docs/openapi.json [--version X.Y.Z]
+    python -m app.openapi_export ../docs/openapi.json \
+        [--mcp-tools ../docs/mcp-tools.json] [--version X.Y.Z]
 
-CI checks that docs/openapi.json is current, and attaches a versioned copy to every
-GitHub release.
+CI checks that both files in docs/ are current, and attaches versioned copies to
+every GitHub release. The MCP tools are generated from the OpenAPI schema, so they
+change whenever the API does.
 """
 from __future__ import annotations
 
@@ -11,7 +13,7 @@ from zollo_platform.openapi_export import cli
 
 
 def main() -> None:
-    cli(app_target="app.main:app")
+    cli(app_target="app.main:app", mcp_target="app.main:mcp")
 
 
 if __name__ == "__main__":

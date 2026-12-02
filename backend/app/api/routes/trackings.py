@@ -36,6 +36,7 @@ async def list_trackings(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[Tracking]:
+    """Your trackings (each with its social account, scan schedule and post count)."""
     return await tracking_service.list_trackings(db, user, all_users)
 
 
@@ -62,6 +63,7 @@ async def get_tracking(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Tracking:
+    """One of your trackings."""
     return await tracking_service.get_tracking(db, user, tracking_id)
 
 
@@ -118,6 +120,7 @@ async def get_account(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> SocialAccount:
+    """A tracked social account: profile, scan status and backfill progress."""
     return await tracking_service.get_account(db, user, account_id)
 
 
@@ -135,7 +138,7 @@ async def list_posts(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> PostPage:
-    """Archived posts, newest first."""
+    """Archived posts of a tracked account, newest first, with text search and filters."""
     account = await tracking_service.get_account(db, user, account_id)
     items, total = await post_service.list_posts(
         db, account, q=q, kind=kind, since=since, until=until, limit=limit, offset=offset
@@ -163,6 +166,7 @@ async def export_posts(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
+    """Download the archive as a JSON or PDF file."""
     account = await tracking_service.get_account(db, user, account_id)
     posts = await post_service.all_posts(db, account, q=q, kind=kind, since=since, until=until)
     stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"tabula-{account.platform.value}-{account.handle}")

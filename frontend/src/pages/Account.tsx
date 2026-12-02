@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import GoogleAccount from "../components/GoogleAccount";
 import PendingApproval from "../components/PendingApproval";
@@ -47,6 +48,17 @@ export default function Account() {
       <PendingApproval />
       {error && <div className="alert error">{error}</div>}
       {ok && <div className="alert success">{ok}</div>}
+
+      <div className="card">
+        <h2>AI tools</h2>
+        <p className="muted small">
+          Connect Claude, Copilot, Cursor or another AI assistant to your archive with an API
+          key.
+        </p>
+        <Link className="btn secondary" to="/integrations">
+          Set up AI tools
+        </Link>
+      </div>
 
       <form className="card" onSubmit={saveName}>
         <h2>Profile</h2>

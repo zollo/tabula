@@ -5,17 +5,21 @@ import uuid
 from typing import Any
 
 from zollo_platform.secretbox import SecretBox
-from zollo_platform.security import TokenIssuer, hash_password, verify_password
+from zollo_platform.security import ApiKeys, TokenIssuer, hash_password, verify_password
 
 from app.config import settings
 
 __all__ = [
+    "API_KEY_PREFIX",
     "SecretDecryptionError",
     "create_access_token",
     "decode_access_token",
     "decrypt_secret",
     "encrypt_secret",
+    "generate_api_key",
+    "hash_api_key",
     "hash_password",
+    "is_api_key",
     "verify_password",
 ]
 
@@ -24,6 +28,14 @@ _tokens = TokenIssuer(
     algorithm=settings.jwt_algorithm,
     expire_minutes=settings.access_token_expire_minutes,
 )
+
+
+# Personal API keys: "tabula_" + random, stored as SHA-256 (shown once at creation).
+API_KEY_PREFIX = "tabula_"
+api_keys = ApiKeys(API_KEY_PREFIX)
+generate_api_key = api_keys.generate
+hash_api_key = api_keys.hash
+is_api_key = api_keys.is_key
 
 
 def create_access_token(subject: str | uuid.UUID, extra: dict[str, Any] | None = None) -> str:
