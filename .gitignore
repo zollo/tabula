@@ -34,3 +34,7 @@ frontend/dist/
 
 # Local SQLite databases (tests / scratch)
 *.db
+
+# Helm dependencies (helm dependency build charts/tabula)
+charts/tabula/charts/
+charts/tabula/Chart.lock

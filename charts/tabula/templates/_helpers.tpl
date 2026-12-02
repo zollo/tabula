@@ -1,57 +1,14 @@
-{{- define "tabula.name" -}}
-{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
-{{- end }}
-
-{{- define "tabula.fullname" -}}
-{{- if .Values.fullnameOverride }}
-{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
-{{- else }}
-{{- $name := default .Chart.Name .Values.nameOverride }}
-{{- if contains $name .Release.Name }}
-{{- .Release.Name | trunc 63 | trimSuffix "-" }}
-{{- else }}
-{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
-{{- end }}
-{{- end }}
-{{- end }}
-
-{{- define "tabula.chart" -}}
-{{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
-{{- end }}
-
-{{- define "tabula.labels" -}}
-helm.sh/chart: {{ include "tabula.chart" . }}
-app.kubernetes.io/name: {{ include "tabula.name" . }}
-app.kubernetes.io/instance: {{ .Release.Name }}
-{{- if .Chart.AppVersion }}
-app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
-{{- end }}
-app.kubernetes.io/managed-by: {{ .Release.Service }}
-{{- end }}
-
+{{/* Names, labels and images come from the zollo-app library chart (zollo/platform). */}}
+{{- define "tabula.name" -}}{{ include "zollo-app.name" . }}{{- end }}
+{{- define "tabula.fullname" -}}{{ include "zollo-app.fullname" . }}{{- end }}
+{{- define "tabula.chart" -}}{{ include "zollo-app.chart" . }}{{- end }}
+{{- define "tabula.labels" -}}{{ include "zollo-app.labels" . }}{{- end }}
 {{/* Selector labels for one component: include "tabula.selectorLabels" (list . "backend") */}}
-{{- define "tabula.selectorLabels" -}}
-{{- $root := index . 0 -}}
-app.kubernetes.io/name: {{ include "tabula.name" $root }}
-app.kubernetes.io/instance: {{ $root.Release.Name }}
-app.kubernetes.io/component: {{ index . 1 }}
-{{- end }}
-
-{{- define "tabula.tag" -}}
-{{- .Values.image.tag | default .Chart.AppVersion | default "latest" }}
-{{- end }}
-
-{{- define "tabula.backendImage" -}}
-{{- printf "%s:%s" .Values.image.backend (include "tabula.tag" .) }}
-{{- end }}
-
-{{- define "tabula.browserImage" -}}
-{{- printf "%s:%s" .Values.image.browser (include "tabula.tag" .) }}
-{{- end }}
-
-{{- define "tabula.frontendImage" -}}
-{{- printf "%s:%s" .Values.image.frontend (include "tabula.tag" .) }}
-{{- end }}
+{{- define "tabula.selectorLabels" -}}{{ include "zollo-app.selectorLabels" . }}{{- end }}
+{{- define "tabula.tag" -}}{{ include "zollo-app.tag" . }}{{- end }}
+{{- define "tabula.backendImage" -}}{{ include "zollo-app.image" (list . .Values.image.backend) }}{{- end }}
+{{- define "tabula.browserImage" -}}{{ include "zollo-app.image" (list . .Values.image.browser) }}{{- end }}
+{{- define "tabula.frontendImage" -}}{{ include "zollo-app.image" (list . .Values.image.frontend) }}{{- end }}
 
 {{- define "tabula.secretName" -}}
 {{- .Values.existingSecret | default (printf "%s-secrets" (include "tabula.fullname" .)) }}

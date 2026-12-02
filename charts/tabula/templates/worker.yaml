@@ -1,9 +1,12 @@
 {{- /* Scans and backfills through the platform APIs (the `default` queue). */ -}}
-{{- include "tabula.celeryDeployment" (dict
+{{ include "zollo-app.worker" (dict
       "root" $
-      "name" "worker"
-      "cfg" .Values.worker
+      "component" "worker"
+      "values" .Values.worker
       "image" (include "tabula.backendImage" .)
       "replicas" .Values.worker.replicas
-      "args" (list "celery" "-A" "app.workers.celery_app.celery_app" "worker" "-Q" "default"
-                   (printf "--concurrency=%v" .Values.worker.concurrency) "--loglevel=info")) }}
+      "command" (list "celery" "-A" "app.workers.celery_app.celery_app" "worker" "-Q" "default"
+                       (printf "--concurrency=%v" .Values.worker.concurrency) "--loglevel=info")
+      "envFrom" (include "tabula.envFrom" .)
+      "annotations" (include "tabula.configChecksum" .)
+      "serviceAccountName" (include "tabula.fullname" .)) }}

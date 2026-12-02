@@ -14,9 +14,9 @@ spec:
       {{- include "tabula.selectorLabels" (list . "postgres") | nindent 6 }}
   template:
     metadata:
+      # No chart/app version here: a release must not restart the database.
       labels:
-        {{- include "tabula.labels" . | nindent 8 }}
-        app.kubernetes.io/component: postgres
+        {{- include "zollo-app.stablePodLabels" (list . "postgres") | nindent 8 }}
     spec:
       serviceAccountName: {{ include "tabula.fullname" . }}
       securityContext:
