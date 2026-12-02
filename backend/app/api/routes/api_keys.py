@@ -46,7 +46,7 @@ async def revoke_api_key(
     key_id: uuid.UUID,
     user: User = Depends(get_session_user),
     db: AsyncSession = Depends(get_db),
-):
+) -> Response:
     """Revoke a key. Anything using it stops working at once."""
     await api_key_service.revoke_key(db, user, key_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

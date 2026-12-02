@@ -33,7 +33,7 @@ async def create_key(db: AsyncSession, user: User, name: str) -> tuple[ApiKey, s
     if len(await list_keys(db, user)) >= MAX_KEYS_PER_USER:
         raise Invalid(f"You can have at most {MAX_KEYS_PER_USER} API keys; revoke one first")
     key = generate_api_key()
-    row = ApiKey(user_id=user.id, name=name.strip(), prefix=key[:12], key_hash=hash_api_key(key))
+    row = ApiKey(user_id=user.id, name=name, prefix=key[:12], key_hash=hash_api_key(key))
     db.add(row)
     await db.commit()
     await db.refresh(row)
