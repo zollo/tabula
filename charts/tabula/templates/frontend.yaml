@@ -44,35 +44,8 @@ spec:
             {{- toYaml .Values.frontend.livenessProbe | nindent 12 }}
           resources:
             {{- toYaml .Values.frontend.resources | nindent 12 }}
-      {{- with .Values.frontend.nodeSelector }}
-      nodeSelector:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.frontend.tolerations }}
-      tolerations:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.frontend.affinity }}
-      affinity:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.frontend.topologySpreadConstraints }}
-      topologySpreadConstraints:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+      {{- include "zollo-app.scheduling" .Values.frontend | nindent 6 }}
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ include "tabula.fullname" . }}-frontend
-  labels:
-    {{- include "tabula.labels" . | nindent 4 }}
-    app.kubernetes.io/component: frontend
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "tabula.selectorLabels" (list . "frontend") | nindent 4 }}
-  ports:
-    - name: http
-      port: {{ .Values.service.frontendPort }}
-      targetPort: http
+{{ include "zollo-app.service" (dict "root" . "component" "frontend" "port" .Values.service.frontendPort) }}
+---
+{{ include "zollo-app.pdb" (dict "root" . "component" "frontend") }}

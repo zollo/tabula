@@ -1,9 +1,12 @@
-{{- /* The scheduler (Celery beat): always exactly one replica. */ -}}
-{{- include "tabula.celeryDeployment" (dict
+{{- /* The scheduler (Celery beat): always exactly one replica, never two during a rollout. */ -}}
+{{ include "zollo-app.worker" (dict
       "root" $
-      "name" "beat"
-      "cfg" .Values.beat
+      "component" "beat"
+      "values" .Values.beat
       "image" (include "tabula.backendImage" .)
-      "replicas" 1
-      "args" (list "celery" "-A" "app.workers.celery_app.celery_app" "beat"
-                   "--schedule=/tmp/celerybeat-schedule" "--loglevel=info")) }}
+      "command" (list "celery" "-A" "app.workers.celery_app.celery_app" "beat"
+                       "--schedule=/tmp/celerybeat-schedule" "--loglevel=info")
+      "envFrom" (include "tabula.envFrom" .)
+      "annotations" (include "tabula.configChecksum" .)
+      "serviceAccountName" (include "tabula.fullname" .)
+      "singleton" true) }}

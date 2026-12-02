@@ -13,9 +13,9 @@ spec:
       {{- include "tabula.selectorLabels" (list . "redis") | nindent 6 }}
   template:
     metadata:
+      # No chart/app version here: a release must not restart the broker (queued tasks).
       labels:
-        {{- include "tabula.labels" . | nindent 8 }}
-        app.kubernetes.io/component: redis
+        {{- include "zollo-app.stablePodLabels" (list . "redis") | nindent 8 }}
     spec:
       serviceAccountName: {{ include "tabula.fullname" . }}
       securityContext:

@@ -1,15 +1,17 @@
 {{- /* Headless Chromium for X/Reddit browser collection (the `browser` queue). */ -}}
 {{- if .Values.browserWorker.enabled }}
-{{- $replicas := .Values.browserWorker.replicas }}
-{{- if .Values.browserWorker.keda.enabled }}{{ $replicas = .Values.browserWorker.keda.minReplicas }}{{ end }}
-{{- include "tabula.celeryDeployment" (dict
+{{ include "zollo-app.worker" (dict
       "root" $
-      "name" "browser-worker"
-      "cfg" .Values.browserWorker
+      "component" "browser-worker"
+      "values" .Values.browserWorker
       "image" (include "tabula.browserImage" .)
-      "replicas" $replicas
-      "args" (list "celery" "-A" "app.workers.celery_app.celery_app" "worker" "-Q" "browser"
-                   (printf "--concurrency=%v" .Values.browserWorker.concurrency) "--loglevel=info")) }}
+      "replicas" .Values.browserWorker.replicas
+      "autoscaled" .Values.browserWorker.keda.enabled
+      "command" (list "celery" "-A" "app.workers.celery_app.celery_app" "worker" "-Q" "browser"
+                       (printf "--concurrency=%v" .Values.browserWorker.concurrency) "--loglevel=info")
+      "envFrom" (include "tabula.envFrom" .)
+      "annotations" (include "tabula.configChecksum" .)
+      "serviceAccountName" (include "tabula.fullname" .)) }}
 {{- if .Values.browserWorker.keda.enabled }}
 ---
 # Scale on the length of the `browser` queue in Redis (needs KEDA installed).

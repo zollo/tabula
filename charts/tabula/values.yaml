@@ -237,6 +237,24 @@ frontend:
   affinity: {}
   topologySpreadConstraints: []
 
+# Prometheus metrics: the backend serves /metrics on its http port (in-cluster only:
+# neither nginx nor the ingress routes it).
+metrics:
+  serviceMonitor:
+    # -- Create a ServiceMonitor (needs the Prometheus Operator CRDs).
+    enabled: false
+    interval: 30s
+    # -- Must not exceed interval.
+    scrapeTimeout: 10s
+    # -- Extra labels, e.g. the one your Prometheus selects ServiceMonitors by.
+    labels: {}
+
+# -- One PodDisruptionBudget per Deployment (backend, frontend) with maxUnavailable
+# (default 1), so a single-replica install never blocks a node drain.
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+
 service:
   backendPort: 8000
   frontendPort: 80
