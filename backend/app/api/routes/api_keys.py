@@ -1,7 +1,4 @@
-"""Personal API keys for the REST API and the MCP server at /mcp.
-
-Managing keys needs a password sign-in: an API key can't list, create or revoke keys.
-"""
+"""Personal API keys for the REST API and /mcp (managed only from a session, never a key)."""
 from __future__ import annotations
 
 import uuid
