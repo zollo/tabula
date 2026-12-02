@@ -3,20 +3,20 @@ from __future__ import annotations
 
 import logging
 import secrets
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from zollo_platform.errors import install_error_handler
+from zollo_platform.observability import install_observability
 
 from app.api.routes import api_router
 from app.config import settings
-from app.core.errors import TabulaError
 from app.db import AsyncSessionLocal
 from app.models.user import UserRole
 from app.services import user_service
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("tabula")
 
 DESCRIPTION = """\
@@ -54,7 +54,7 @@ async def _bootstrap_admin() -> None:
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     try:
         await _bootstrap_admin()
     except Exception:  # noqa: BLE001
@@ -79,10 +79,9 @@ app.add_middleware(
 )
 
 
-@app.exception_handler(TabulaError)
-async def _tabula_error(_: Request, exc: TabulaError) -> JSONResponse:
-    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
-
+# JSON logs with request ids, Prometheus metrics at /metrics.
+install_observability(app, service="tabula")
+install_error_handler(app)
 
 app.include_router(api_router)
 

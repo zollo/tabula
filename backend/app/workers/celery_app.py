@@ -1,7 +1,11 @@
 """Celery application + beat schedule for scans and backfills."""
 from __future__ import annotations
 
+import logging
+
 from celery import Celery
+from celery.signals import setup_logging
+from zollo_platform.observability import configure_logging
 
 from app.config import settings
 
@@ -31,6 +35,16 @@ celery_app.conf.update(
         }
     },
 )
+
+
+@setup_logging.connect
+def _json_logs(loglevel: int | str | None = None, **_: object) -> None:
+    """Worker and beat log JSON lines to stdout like the API, instead of Celery's format
+    (still at the --loglevel they were started with)."""
+    if isinstance(loglevel, int):
+        loglevel = logging.getLevelName(loglevel)
+    configure_logging("tabula-worker", level=loglevel or "INFO")
+
 
 celery_app.autodiscover_tasks(["app.workers"])
 

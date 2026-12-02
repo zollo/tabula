@@ -39,7 +39,9 @@ npm test             # vitest
 
 **Services:** `backend` (FastAPI, REST at `/api`), `beat` (the scheduler, exactly one), `worker` (backend image, Celery on the `default` queue), `browser-worker` (`browser` Dockerfile target / `tabula-browser` image with Playwright + Chromium, Celery on the `browser` queue), `frontend` (React/Vite SPA served by nginx), Postgres, Redis (Celery broker only, no durable data).
 
-**Service layer.** `app/services/*` hold all logic and permission checks and raise `core/errors.TabulaError` subclasses; routes (`app/api/routes/*`) map them to HTTP via an exception handler in `main.py`. `docs/openapi.json` is the published contract (CI fails if stale; `make openapi`).
+**Shared code** comes from the `zollo-platform` package (zollo/platform `python/`, installed from its GitHub release wheel): errors, the DB session (and the per-task Celery engine), model helpers, passwords/JWT, the bearer-auth dependencies, health routes, the at-rest `SecretBox`, JSON logging with request ids + Prometheus `/metrics` (`install_observability`; the Celery worker and beat log JSON too, via `setup_logging`) and the OpenAPI export CLI. Tabula's modules (`core/errors.py`, `db.py`, `core/security.py`, `api/deps.py`, `openapi_export.py`) are thin wrappers that keep the old names; fix shared behaviour in zollo/platform and bump the wheel version here.
+
+**Service layer.** `app/services/*` hold all logic and permission checks and raise `core/errors.TabulaError` subclasses; routes (`app/api/routes/*`) stay thin and the platform's error handler maps errors to HTTP. `docs/openapi.json` is the published contract (CI fails if stale; `make openapi`).
 
 **Data model.** `SocialAccount` (platform + `external_id`, unique) is **shared**: posts belong to the account, not to a user. `Tracking` is a user's subscription with their `scan_interval_minutes` and `is_paused`. The account's effective `scan_interval_minutes` is the shortest among active trackings (`tracking_service.refresh_schedule`); `None` means nobody is tracking and it isn't scanned. Stopping tracking keeps the archive. `Post` is unique on (account, `external_id`), keeps `raw` (deferred) plus parsed `text`, `kind`, `media` URLs and `metrics`.
 
@@ -77,7 +79,7 @@ npm test             # vitest
 - Relationships use `lazy="raise"` except `Tracking.social_account` (`selectin`): load what you need explicitly in async code.
 - After `commit()`, `await db.refresh(obj)` before returning ORM rows: `updated_at` is server-side.
 - Don't annotate 204 routes with `-> None`; return `Response(status_code=204)`.
-- bcrypt ≥ 5 raises on passwords > 72 bytes; `core/security.py` truncates explicitly.
+- bcrypt ≥ 5 raises on passwords > 72 bytes; `zollo_platform.security` truncates explicitly.
 - SQLAlchemy relationship forward refs stay quoted with `TYPE_CHECKING` imports; ruff `UP037` is intentionally ignored.
 - **TypeScript:** import `type FormEvent` / `type ReactNode` from `react`; don't use the `React.*` namespace.
 - **Healthchecks:** the worker reuses the backend image, so any compose that runs it must override the HTTP healthcheck (`celery inspect ping`). Frontend checks must hit `127.0.0.1`, not `localhost`.
