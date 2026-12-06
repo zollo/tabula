@@ -76,7 +76,7 @@ platform.
 |---|---|---|---|
 | **Bluesky** | Public AppView (`app.bsky.feed.getAuthorFeed`) | None | Full history |
 | **Reddit** | OAuth API (`/user/{name}/overview`), a browser, the [Arctic Shift archive](#reddit-without-a-login), or public pages | A "script" app from [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps) (`REDDIT_CLIENT_ID` / `_SECRET`); none for the archive or public pages | About 1,000 most recent items (Reddit's listing limit); full history from the archive |
-| **X** | API v2 (`/2/users/{id}/tweets`) or a [browser](#browser-collection) | App bearer token `X_BEARER_TOKEN` (needs a **paid X API tier**), or a saved login | 3,200 most recent posts via the API; further back via the browser |
+| **X** | API v2 (`/2/users/{id}/tweets`), a [browser](#browser-collection) or [Scrapfly](#x-through-scrapfly) | App bearer token `X_BEARER_TOKEN` (needs a **paid X API tier**), a saved login, or `SCRAPFLY_API_KEY` | 3,200 most recent posts via the API; further back via the browser; only the latest posts via Scrapfly |
 
 Credentials come from environment variables or are saved by an admin under
 **Settings → Platform connections**, where they're stored encrypted (with a key
@@ -137,6 +137,7 @@ Settings to review in `.env`:
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | The first admin, created on startup if missing. |
 | `ALLOW_REGISTRATION` | Initial value of the sign-up switch (admins change it in the app later). |
 | `X_BEARER_TOKEN`, `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` | Platform API credentials (or save them in the app). |
+| `SCRAPFLY_API_KEY` | Key for the [Scrapfly](#x-through-scrapfly) source (or save it in the app). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Turn on Google sign-in (see below). |
 | `SCHEDULER_TICK_SECONDS`, `BACKFILL_PAGES_PER_RUN` | How often the scheduler looks for due work, and how many history pages each backfill task fetches. |
 | `BROWSER_WORKER_CONCURRENCY` | Browser tasks per browser-worker process. |
@@ -240,6 +241,35 @@ changes:
   outright; a home connection usually works.
 - **User agent.** Requests send `REDDIT_USER_AGENT` (or the saved value); keep
   it descriptive, since Reddit throttles generic agents hardest.
+
+### X through Scrapfly
+
+Pick **Scrapfly (paid credits, no login)** for X under **Settings → Collection
+sources** and save a [Scrapfly](https://scrapfly.io) API key (or set
+`SCRAPFLY_API_KEY`). Scrapfly loads `x.com/<handle>` in its own cloud browser
+and hands back the page's background GraphQL calls (`UserByScreenName`,
+`UserTweets`), which Tabula parses with the browser source's code. No X login
+or API tier is involved, and no browser runs in Tabula.
+
+- **Signed out only.** It sees what a logged-out visitor sees: the profile and
+  its latest timeline page. A backfill ends after that first page; scans keep
+  collecting new posts from then on.
+- **Credits.** Each page costs Scrapfly credits: 1 on a datacenter IP or 25 on a
+  residential one, plus 5 for rendering, and the Unblocker can raise it up to
+  *Most credits one page may cost* (sent as `cost_budget`). Refused requests
+  aren't billed. Adding an account costs two pages (profile + timeline) and
+  each scan one, so at 30 credits a page the free plan's 1,000 credits a month
+  is about one account scanned daily.
+- **Budget.** Tabula charges every request's worst case to a monthly budget in
+  the database before sending it (*Credits Tabula may spend per month*, default
+  800, shared by all workers), then corrects it to what Scrapfly billed
+  (`X-Scrapfly-Api-Cost`). When the budget, or the account itself, runs out,
+  scans and backfills wait (the account shows why) and resume when the month
+  rolls over or an admin raises the budget. **Check account** reads the
+  account's credits from Scrapfly's `/account` endpoint for free.
+- **Residential proxies and the Unblocker** are off by default; an admin turns
+  them on in the Scrapfly card. X tends to block datacenter IPs, so the source
+  may not get through without them.
 
 ### Google sign-in
 

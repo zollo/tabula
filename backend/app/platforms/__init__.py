@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from app.models.platform import Platform
 from app.platforms.base import (
+    BudgetExhausted,
     FetchedPost,
     Page,
     PlatformClient,
@@ -64,7 +65,18 @@ def get_archive_client(platform: Platform, pacer, user_agent: str) -> PlatformCl
     raise PlatformNotConfigured(f"{platform} can't be collected from an archive")
 
 
+def get_scrapfly_client(platform: Platform, api_key: str, budget, pacer, options):
+    """A client reading `platform` through the Scrapfly API: `budget`
+    (scrapfly_budget.CreditBudget) caps the credits spent, `pacer` spaces requests."""
+    if platform == Platform.x:
+        from app.platforms.scrapfly import XScrapflyClient
+
+        return XScrapflyClient(api_key, budget, pacer, options)
+    raise PlatformNotConfigured(f"{platform} can't be collected through Scrapfly")
+
+
 __all__ = [
+    "BudgetExhausted",
     "FetchedPost",
     "Page",
     "PlatformClient",
@@ -76,5 +88,6 @@ __all__ = [
     "get_archive_client",
     "get_browser_client",
     "get_public_client",
+    "get_scrapfly_client",
     "get_client",
 ]

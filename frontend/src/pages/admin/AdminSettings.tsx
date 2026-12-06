@@ -3,6 +3,7 @@ import { api, ApiError } from "../../api/client";
 import { formatInterval, PLATFORM_LABELS } from "../../lib/format";
 import type { CredentialSource, Platform, SystemSettings } from "../../types";
 import BrowserCollection from "./BrowserCollection";
+import ScrapflyCollection from "./ScrapflyCollection";
 
 // PATCH body: credentials are new values (or null to clear), unlike the read shape.
 type SettingsUpdate = Partial<
@@ -13,6 +14,8 @@ type SettingsUpdate = Partial<
     | "browser_platforms"
     | "public_platforms"
     | "archive_platforms"
+    | "scrapfly_platforms"
+    | "scrapfly_usage"
   >
 > & {
   credentials?: Record<string, string | null>;
@@ -30,8 +33,11 @@ interface CredentialField {
 const CREDENTIALS: { platform: Platform; fields: CredentialField[]; note: string }[] = [
   {
     platform: "x",
-    note: "Reading timelines needs a paid X API tier. Only the 3,200 most recent posts are reachable.",
-    fields: [{ key: "x_bearer_token", label: "Bearer token", secret: true }],
+    note: "Reading timelines needs a paid X API tier. Only the 3,200 most recent posts are reachable. The Scrapfly key is for the Scrapfly source (see below).",
+    fields: [
+      { key: "x_bearer_token", label: "Bearer token", secret: true },
+      { key: "scrapfly_api_key", label: "Scrapfly API key", secret: true },
+    ],
   },
   {
     platform: "bluesky",
@@ -229,6 +235,9 @@ export default function AdminSettings() {
       </form>
 
       <BrowserCollection settings={settings} onSave={save} />
+      {settings.scrapfly_platforms.length > 0 && (
+        <ScrapflyCollection settings={settings} onSave={save} />
+      )}
     </div>
   );
 }

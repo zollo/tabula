@@ -39,14 +39,37 @@ def _profile(account: SocialAccount) -> ProfileInfo:
 
 
 async def client_for(db: AsyncSession, platform, cfg, *, max_wait: timedelta | None = None):
-    """The API, browser, public or archive client for `platform`, per the admin's
-    source setting.
+    """The API, browser, public, archive or Scrapfly client for `platform`, per the
+    admin's source setting.
 
     Browser clients lease a saved login through `db`; close them with `close`.
-    Public and archive clients pace every request through a pacer shared by all
-    workers (it commits `db` while claiming a slot).
+    Public, archive and Scrapfly clients pace every request through a pacer shared
+    by all workers (it commits `db` while claiming a slot); Scrapfly's also charge a
+    monthly credit budget.
     """
     source = settings_service.platform_source(cfg, platform)
+    if source == "scrapfly":
+        from app.platforms.scrapfly import REQUEST_INTERVAL_SECONDS, ScrapflyOptions
+        from app.services.pacer_service import Pacer
+        from app.services.scrapfly_budget import CreditBudget
+
+        pacer = Pacer(
+            db,
+            "scrapfly",
+            REQUEST_INTERVAL_SECONDS,
+            label="Scrapfly",
+            **({"max_wait": max_wait} if max_wait is not None else {}),
+        )
+        budget = CreditBudget(db, cfg.scrapfly_monthly_credit_budget)
+        options = ScrapflyOptions(
+            unblocker=cfg.scrapfly_unblocker,
+            residential=cfg.scrapfly_residential,
+            max_request_cost=cfg.scrapfly_max_request_cost,
+        )
+        creds = settings_service.platform_credentials(cfg)
+        return platforms.get_scrapfly_client(
+            platform, creds["scrapfly_api_key"], budget, pacer, options
+        )
     if source == "archive":
         from app.platforms.reddit_archive import REQUEST_INTERVAL_SECONDS
         from app.services.pacer_service import Pacer
@@ -195,6 +218,8 @@ async def scan(db: AsyncSession, account: SocialAccount) -> int:
         # Our own pacing is full: not a failure, just come back when it frees up.
         retry_at = exc.retry_at
         account.scan_cursor = await _keepable(db, account, source, cursor)
+        if isinstance(exc, platforms.BudgetExhausted):
+            account.last_error = str(exc)  # show why: it lasts until the budget is raised or renews
         logger.info("Scan of %s/%s deferred: %s", account.platform, account.handle, exc)
     except platforms.PlatformError as exc:
         # Retried on the next scan from the same page; a hard failure starts over.
@@ -257,6 +282,8 @@ async def backfill(db: AsyncSession, account: SocialAccount, pages: int) -> bool
         # backfill nobody touched is queued again on the next tick after the slot.
         account.backfill_status = BackfillStatus.pending
         account.backfill_touched_at = exc.retry_at - REQUEUE_PENDING
+        if isinstance(exc, platforms.BudgetExhausted):
+            account.last_error = str(exc)
         logger.info("Backfill of %s/%s deferred: %s", account.platform, account.handle, exc)
         await db.commit()
         return False

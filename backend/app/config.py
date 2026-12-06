@@ -70,6 +70,8 @@ class Settings(BaseSettings):
     bluesky_appview_url: str = Field(
         default="https://public.api.bsky.app", alias="BLUESKY_APPVIEW_URL"
     )
+    # Scrapfly (scrapfly.io) web scraping API key, for the `scrapfly` source.
+    scrapfly_api_key: str = Field(default="", alias="SCRAPFLY_API_KEY")
 
     # Google sign-in (OAuth 2.0 / OpenID Connect). Disabled unless both are set.
     google_client_id: str = Field(default="", alias="GOOGLE_CLIENT_ID")

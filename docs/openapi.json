@@ -669,6 +669,33 @@
         ]
       }
     },
+    "/api/settings/scrapfly-account": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Scrapfly Account",
+        "description": "Check the Scrapfly key and the account's credits (costs no credits).",
+        "operationId": "get_scrapfly_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrapflyAccountRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/options": {
       "get": {
         "tags": [
@@ -2250,6 +2277,137 @@
         "type": "object",
         "title": "ScraperSessionUpdate"
       },
+      "ScrapflyAccountRead": {
+        "properties": {
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "concurrency_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concurrency Limit"
+          }
+        },
+        "type": "object",
+        "title": "ScrapflyAccountRead",
+        "description": "The Scrapfly account as Scrapfly reports it (checking costs no credits)."
+      },
+      "ScrapflyUsageRead": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "credits_used": {
+            "type": "integer",
+            "title": "Credits Used"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "account_remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Remaining"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "credits_used",
+          "requests"
+        ],
+        "title": "ScrapflyUsageRead",
+        "description": "Scrapfly credits Tabula charged this calendar month (UTC)."
+      },
       "SessionStatus": {
         "type": "string",
         "enum": [
@@ -2439,7 +2597,8 @@
                 "api",
                 "browser",
                 "public",
-                "archive"
+                "archive",
+                "scrapfly"
               ]
             },
             "propertyNames": {
@@ -2469,6 +2628,13 @@
             "type": "array",
             "title": "Archive Platforms"
           },
+          "scrapfly_platforms": {
+            "items": {
+              "$ref": "#/components/schemas/Platform"
+            },
+            "type": "array",
+            "title": "Scrapfly Platforms"
+          },
           "browser_page_interval_seconds": {
             "type": "integer",
             "title": "Browser Page Interval Seconds"
@@ -2480,6 +2646,25 @@
           "public_request_interval_seconds": {
             "type": "integer",
             "title": "Public Request Interval Seconds"
+          },
+          "scrapfly_monthly_credit_budget": {
+            "type": "integer",
+            "title": "Scrapfly Monthly Credit Budget"
+          },
+          "scrapfly_max_request_cost": {
+            "type": "integer",
+            "title": "Scrapfly Max Request Cost"
+          },
+          "scrapfly_unblocker": {
+            "type": "boolean",
+            "title": "Scrapfly Unblocker"
+          },
+          "scrapfly_residential": {
+            "type": "boolean",
+            "title": "Scrapfly Residential"
+          },
+          "scrapfly_usage": {
+            "$ref": "#/components/schemas/ScrapflyUsageRead"
           }
         },
         "type": "object",
@@ -2496,9 +2681,15 @@
           "browser_platforms",
           "public_platforms",
           "archive_platforms",
+          "scrapfly_platforms",
           "browser_page_interval_seconds",
           "browser_daily_page_cap",
-          "public_request_interval_seconds"
+          "public_request_interval_seconds",
+          "scrapfly_monthly_credit_budget",
+          "scrapfly_max_request_cost",
+          "scrapfly_unblocker",
+          "scrapfly_residential",
+          "scrapfly_usage"
         ],
         "title": "SystemSettingsRead"
       },
@@ -2590,7 +2781,8 @@
                     "api",
                     "browser",
                     "public",
-                    "archive"
+                    "archive",
+                    "scrapfly"
                   ]
                 },
                 "propertyNames": {
@@ -2642,6 +2834,54 @@
               }
             ],
             "title": "Public Request Interval Seconds"
+          },
+          "scrapfly_monthly_credit_budget": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scrapfly Monthly Credit Budget"
+          },
+          "scrapfly_max_request_cost": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 500.0,
+                "minimum": 6.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scrapfly Max Request Cost"
+          },
+          "scrapfly_unblocker": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scrapfly Unblocker"
+          },
+          "scrapfly_residential": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scrapfly Residential"
           },
           "credentials": {
             "additionalProperties": {

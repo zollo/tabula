@@ -25,6 +25,7 @@ CREDENTIAL_FIELDS: dict[str, bool] = {
     "reddit_client_secret": True,
     "reddit_user_agent": False,
     "bluesky_appview_url": False,
+    "scrapfly_api_key": True,
 }
 
 
@@ -44,6 +45,10 @@ async def get(db: AsyncSession) -> SystemSettings:
             browser_page_interval_seconds=20,
             browser_daily_page_cap=400,
             public_request_interval_seconds=10,
+            scrapfly_monthly_credit_budget=800,
+            scrapfly_max_request_cost=40,
+            scrapfly_unblocker=False,
+            scrapfly_residential=False,
         )
         db.add(row)
         await db.commit()
@@ -88,7 +93,9 @@ BROWSER_PLATFORMS = (Platform.x, Platform.reddit)
 PUBLIC_PLATFORMS = (Platform.reddit,)
 # Platforms whose posts can be read from a third-party archive (Arctic Shift).
 ARCHIVE_PLATFORMS = (Platform.reddit,)
-SOURCES = ("api", "browser", "public", "archive")
+# Platforms whose posts can be read through the Scrapfly API (a paid service).
+SCRAPFLY_PLATFORMS = (Platform.x,)
+SOURCES = ("api", "browser", "public", "archive", "scrapfly")
 
 
 def _supported(platform: Platform, source: str) -> bool:
@@ -98,6 +105,8 @@ def _supported(platform: Platform, source: str) -> bool:
         return platform in PUBLIC_PLATFORMS
     if source == "archive":
         return platform in ARCHIVE_PLATFORMS
+    if source == "scrapfly":
+        return platform in SCRAPFLY_PLATFORMS
     return source == "api"
 
 
@@ -106,7 +115,8 @@ def _effective(platform: Platform, source: str) -> str:
 
 
 def platform_source(row: SystemSettings, platform: Platform) -> str:
-    """'api', 'browser', 'public' or 'archive': where this platform's posts come from."""
+    """'api', 'browser', 'public', 'archive' or 'scrapfly': where this platform's posts
+    come from."""
     return _effective(platform, (row.platform_sources or {}).get(platform.value, "api"))
 
 
@@ -128,6 +138,8 @@ async def platform_ready(db: AsyncSession, row: SystemSettings, platform: Platfo
         return await scraper_session_service.has_usable_session(db, platform)
     if source in ("public", "archive"):
         return True  # nothing to configure
+    if source == "scrapfly":
+        return bool(platform_credentials(row)["scrapfly_api_key"])
     return platform_configured(platform, platform_credentials(row))
 
 
@@ -193,13 +205,17 @@ async def update(
         for key, value in changes["platform_sources"].items():
             platform = Platform(key.value if isinstance(key, Platform) else key)
             if value not in SOURCES:
-                raise Invalid(f"Unknown source {value!r} (use api, browser, public or archive)")
+                raise Invalid(
+                    f"Unknown source {value!r} (use api, browser, public, archive or scrapfly)"
+                )
             if value == "browser" and platform not in BROWSER_PLATFORMS:
                 raise Invalid(f"{platform.value} can't be collected with a browser")
             if value == "public" and platform not in PUBLIC_PLATFORMS:
                 raise Invalid(f"{platform.value} can't be collected without a login")
             if value == "archive" and platform not in ARCHIVE_PLATFORMS:
                 raise Invalid(f"{platform.value} can't be collected from an archive")
+            if value == "scrapfly" and platform not in SCRAPFLY_PLATFORMS:
+                raise Invalid(f"{platform.value} can't be collected through Scrapfly")
             if platform_source(row, platform) != value:
                 switched.append(platform)
             sources[platform.value] = value

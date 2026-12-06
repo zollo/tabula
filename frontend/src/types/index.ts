@@ -107,14 +107,41 @@ export interface SystemSettings {
   public_platforms: Platform[];
   // Platforms that can be read from a third-party archive (Reddit, via Arctic Shift).
   archive_platforms: Platform[];
+  // Platforms that can be read through the Scrapfly API (X).
+  scrapfly_platforms: Platform[];
   browser_page_interval_seconds: number;
   browser_daily_page_cap: number;
   public_request_interval_seconds: number;
+  scrapfly_monthly_credit_budget: number;
+  scrapfly_max_request_cost: number;
+  scrapfly_unblocker: boolean;
+  scrapfly_residential: boolean;
+  scrapfly_usage: ScrapflyUsage;
+}
+
+// Scrapfly credits Tabula charged this calendar month (UTC).
+export interface ScrapflyUsage {
+  period: string;
+  credits_used: number;
+  requests: number;
+  account_remaining: number | null;
+  updated_at: string | null;
+}
+
+// The Scrapfly account as Scrapfly reports it.
+export interface ScrapflyAccount {
+  plan: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  used: number | null;
+  limit: number | null;
+  remaining: number | null;
+  concurrency_limit: number | null;
 }
 
 // Where a platform's posts come from: the API, a signed-in browser, public pages (no login),
-// or a third-party archive.
-export type CollectionSource = "api" | "browser" | "public" | "archive";
+// a third-party archive, or the Scrapfly scraping API.
+export type CollectionSource = "api" | "browser" | "public" | "archive" | "scrapfly";
 
 export type BrowserSessionStatus = "active" | "cooling_down" | "needs_attention" | "disabled";
 
