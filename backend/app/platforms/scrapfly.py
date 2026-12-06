@@ -71,13 +71,22 @@ class ScrapflyOptions:
 
     @property
     def estimate(self) -> int:
-        from app.services.scrapfly_budget import estimate_cost
-
         return estimate_cost(
             unblocker=self.unblocker,
             residential=self.residential,
             max_request_cost=self.max_request_cost,
         )
+
+
+def estimate_cost(*, unblocker: bool, residential: bool, max_request_cost: int) -> int:
+    """Worst-case credits for one rendered page, before response bandwidth.
+
+    Without the Unblocker the price is fixed: proxy (1 or 25) plus rendering (5).
+    With it, Scrapfly may upgrade the request up to `max_request_cost`
+    (sent as `cost_budget`), so that is what's reserved.
+    """
+    fixed = (25 if residential else 1) + 5
+    return max(fixed, max_request_cost) if unblocker else fixed
 
 
 def _int(value: str | None) -> int | None:

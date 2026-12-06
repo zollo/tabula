@@ -12,7 +12,6 @@ from app.db import get_db
 from app.models.platform import PLATFORM_LABELS, Platform
 from app.models.system_settings import SystemSettings
 from app.models.user import User
-from app.platforms import scrapfly
 from app.platforms.base import PlatformError
 from app.schemas.settings import (
     PlatformOption,
@@ -93,16 +92,10 @@ async def get_scrapfly_account(
     _: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)
 ) -> ScrapflyAccountRead:
     """Check the Scrapfly key and the account's credits (costs no credits)."""
-    row = await settings_service.get(db)
-    key = settings_service.platform_credentials(row)["scrapfly_api_key"]
     try:
-        info = await scrapfly.account_info(key)
+        info = await scrapfly_budget.check_account(db, await settings_service.get(db))
     except PlatformError as exc:
         raise Invalid(str(exc)) from exc
-    if info.get("remaining") is not None:
-        await scrapfly_budget.CreditBudget(db, row.scrapfly_monthly_credit_budget).record_remaining(
-            info["remaining"]
-        )
     return ScrapflyAccountRead(**info)
 
 

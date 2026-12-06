@@ -244,6 +244,11 @@ async def update(
             setattr(row, key, value)
     if row.default_scan_interval_minutes < row.min_scan_interval_minutes:
         raise Invalid("The default scan interval can't be shorter than the minimum")
+    if row.scrapfly_unblocker and row.scrapfly_residential and row.scrapfly_max_request_cost < 30:
+        raise Invalid(
+            "With residential proxies a Scrapfly page costs at least 30 credits; "
+            "raise the per-page cap to 30 or more"
+        )
     if credentials:
         saved = dict(row.credentials or {})
         for key, value in credentials.items():

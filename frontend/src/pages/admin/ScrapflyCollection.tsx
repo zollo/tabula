@@ -9,7 +9,7 @@ interface Props {
   onSave: (body: Partial<SystemSettings>, message: string) => Promise<void>;
 }
 
-// Credits for one rendered page, as services/scrapfly_budget.estimate_cost reserves them.
+// Credits for one rendered page: keep in step with backend platforms/scrapfly.estimate_cost.
 function estimate(unblocker: boolean, residential: boolean, maxCost: number): number {
   const fixed = (residential ? 25 : 1) + 5;
   return unblocker ? Math.max(fixed, maxCost) : fixed;

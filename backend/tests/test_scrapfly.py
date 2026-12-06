@@ -14,9 +14,9 @@ from app.db import AsyncSessionLocal
 from app.models.scrapfly_usage import ScrapflyUsage
 from app.models.social_account import SocialAccount
 from app.platforms import BudgetExhausted, PlatformError, PlatformNotConfigured, ProfileNotFound
-from app.platforms.scrapfly import ScrapflyOptions, XScrapflyClient
+from app.platforms.scrapfly import ScrapflyOptions, XScrapflyClient, estimate_cost
 from app.services import scan_service
-from app.services.scrapfly_budget import CreditBudget, estimate_cost, next_period_start
+from app.services.scrapfly_budget import CreditBudget, next_period_start
 
 PROFILE = platforms.ProfileInfo(external_id="42", handle="alice", display_name="Alice")
 USER = {"data": {"user": {"result": {"__typename": "User", "rest_id": "42",
@@ -358,6 +358,13 @@ def test_adding_and_scanning_through_scrapfly(client, admin, enabled_user, queue
     assert len(scrapfly_x.requests) == 2
     usage = client.get("/api/settings", headers=admin).json()["scrapfly_usage"]
     assert (usage["credits_used"], usage["requests"]) == (12, 2)
+
+
+def test_cap_below_the_residential_price_is_refused(client, admin):
+    resp = client.patch("/api/settings", headers=admin, json={
+        "scrapfly_unblocker": True, "scrapfly_residential": True,
+        "scrapfly_max_request_cost": 10})
+    assert resp.status_code == 422 and "at least 30" in resp.text
 
 
 def test_scrapfly_account_check(client, admin, monkeypatch):

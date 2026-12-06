@@ -44,17 +44,6 @@ def next_period_start(now: datetime) -> datetime:
     return datetime(year, month, 1, tzinfo=UTC)
 
 
-def estimate_cost(*, unblocker: bool, residential: bool, max_request_cost: int) -> int:
-    """Worst-case credits for one rendered page, before response bandwidth.
-
-    Without the Unblocker the price is fixed: proxy (1 or 25) plus rendering (5).
-    With it, Scrapfly may upgrade the request up to `max_request_cost`
-    (sent as `cost_budget`), so that is what's reserved.
-    """
-    fixed = (25 if residential else 1) + 5
-    return max(fixed, max_request_cost) if unblocker else fixed
-
-
 class CreditBudget:
     def __init__(self, db: AsyncSession, monthly_budget: int, *, now=None):
         self.db = db
@@ -154,3 +143,17 @@ async def current_usage(db: AsyncSession, now: datetime | None = None) -> Scrapf
     return (
         await db.execute(select(ScrapflyUsage).where(ScrapflyUsage.period == period))
     ).scalar_one_or_none()
+
+
+async def check_account(db: AsyncSession, cfg) -> dict:
+    """The Scrapfly account's plan and credits (a free call); stores the balance."""
+    from app.platforms import scrapfly
+    from app.services import settings_service
+
+    key = settings_service.platform_credentials(cfg)["scrapfly_api_key"]
+    info = await scrapfly.account_info(key)
+    if info.get("remaining") is not None:
+        await CreditBudget(db, cfg.scrapfly_monthly_credit_budget).record_remaining(
+            info["remaining"]
+        )
+    return info
