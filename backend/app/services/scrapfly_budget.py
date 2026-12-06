@@ -147,11 +147,16 @@ async def current_usage(db: AsyncSession, now: datetime | None = None) -> Scrapf
 
 async def check_account(db: AsyncSession, cfg) -> dict:
     """The Scrapfly account's plan and credits (a free call); stores the balance."""
+    from app.core.errors import Invalid
     from app.platforms import scrapfly
+    from app.platforms.base import PlatformError
     from app.services import settings_service
 
     key = settings_service.platform_credentials(cfg)["scrapfly_api_key"]
-    info = await scrapfly.account_info(key)
+    try:
+        info = await scrapfly.account_info(key)
+    except PlatformError as exc:
+        raise Invalid(str(exc)) from exc
     if info.get("remaining") is not None:
         await CreditBudget(db, cfg.scrapfly_monthly_credit_budget).record_remaining(
             info["remaining"]

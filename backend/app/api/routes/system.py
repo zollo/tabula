@@ -7,12 +7,10 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_admin, get_current_user
-from app.core.errors import Invalid
 from app.db import get_db
 from app.models.platform import PLATFORM_LABELS, Platform
 from app.models.system_settings import SystemSettings
 from app.models.user import User
-from app.platforms.base import PlatformError
 from app.schemas.settings import (
     PlatformOption,
     ScrapflyAccountRead,
@@ -92,10 +90,7 @@ async def get_scrapfly_account(
     _: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)
 ) -> ScrapflyAccountRead:
     """Check the Scrapfly key and the account's credits (costs no credits)."""
-    try:
-        info = await scrapfly_budget.check_account(db, await settings_service.get(db))
-    except PlatformError as exc:
-        raise Invalid(str(exc)) from exc
+    info = await scrapfly_budget.check_account(db, await settings_service.get(db))
     return ScrapflyAccountRead(**info)
 
 
