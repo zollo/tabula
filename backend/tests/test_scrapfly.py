@@ -151,7 +151,7 @@ def test_budget_respects_the_account_balance(client):
         await budget.settle("2026-12", 0, 0, None)
         with pytest.raises(BudgetExhausted):
             await budget.reserve(6)
-        # Half a day later the figure is stale: one request may find it renewed.
+        # Hours later the figure is stale: one request may find it renewed.
         stale = CreditBudget(db, 1000, now=lambda: now + timedelta(hours=13))
         await stale.reserve(6)
 

@@ -24,7 +24,7 @@ from app.models.scrapfly_usage import ScrapflyUsage
 from app.platforms.base import BudgetExhausted
 
 # How long to wait before trying again when Scrapfly says the account is out.
-ACCOUNT_EMPTY_RETRY = timedelta(hours=12)
+ACCOUNT_EMPTY_RETRY = timedelta(hours=6)
 # How often a spent budget is checked again (free: no request is sent), so a
 # budget an admin raises takes effect without waiting for the next month.
 BUDGET_RECHECK = timedelta(hours=6)
