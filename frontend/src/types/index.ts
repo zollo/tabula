@@ -125,6 +125,7 @@ export interface ScrapflyUsage {
   credits_used: number;
   requests: number;
   account_remaining: number | null;
+  account_remaining_at: string | null;
   updated_at: string | null;
 }
 

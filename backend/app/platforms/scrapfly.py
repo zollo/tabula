@@ -7,7 +7,8 @@ timeline) and parses it with the browser source's code, so there's no HTML
 scraping. No X login is involved: this only sees what a signed-out visitor sees,
 which is the profile and its most recent timeline page or so. There is no
 cursor to walk further back, so a backfill ends after the first page; scans
-keep collecting new posts from then on.
+keep collecting new posts from then on, and posts that scroll off that page
+between two scans are missed (the scanner flags a likely gap).
 
 Every request costs credits (see services/scrapfly_budget.py): about 6 on a
 datacenter IP, 30 on a residential one, and up to `max_request_cost` when the
@@ -144,7 +145,8 @@ class XScrapflyClient:
             params["proxy_pool"] = "public_residential_pool"
         if self.options.unblocker:
             params["asp"] = "true"
-            params["cost_budget"] = str(self.options.max_request_cost)
+            # Never below the fixed price, or every request would be refused.
+            params["cost_budget"] = str(self.options.estimate)
         return params
 
     async def _scrape(self, url: str, wait_for: str) -> dict:
@@ -159,7 +161,7 @@ class XScrapflyClient:
         try:
             async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=self._transport) as c:
                 resp = await c.get(f"{self.api_url}/scrape", params=self._params(url, wait_for))
-        except httpx.ConnectError as exc:
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:
             await self.budget.refund(period, estimate)
             raise PlatformError(f"Could not reach Scrapfly: {exc}", retryable=True) from exc
         except httpx.HTTPError as exc:
@@ -213,10 +215,10 @@ class XScrapflyClient:
         body = await self._scrape(f"{X_URL}/{quote(username)}", "UserByScreenName")
         seen, bodies = _xhr_bodies(body, "/UserByScreenName")
         if not seen:
+            # Billed, so not retried on its own (scans try again at their interval).
             raise PlatformError(
                 "X didn't load the profile through Scrapfly (blocked? try the Unblocker "
-                "or residential proxies)",
-                retryable=True,
+                "or residential proxies)"
             )
         profile = parse_user(bodies)
         if profile is None:
@@ -229,14 +231,15 @@ class XScrapflyClient:
             return Page(posts=[], next_cursor=None)
         body = await self._scrape(f"{X_URL}/{quote(profile.handle)}", "UserTweets")
         seen, bodies = _xhr_bodies(body, "/UserTweets")
+        # These pages were billed, so a backfill doesn't retry them every half
+        # hour (scans try again at their own interval, and see the same page).
         if not seen:
             raise PlatformError(
                 "X didn't load the timeline through Scrapfly (blocked? try the Unblocker "
-                "or residential proxies)",
-                retryable=True,
+                "or residential proxies)"
             )
         if problem := timeline_problem(bodies):
-            raise PlatformError(problem, retryable=True)
+            raise PlatformError(problem)
         return Page(posts=parse_timeline(bodies, profile), next_cursor=None)
 
 

@@ -37,6 +37,7 @@ class ScrapflyUsageRead(BaseModel):
     # The account's remaining credits as Scrapfly last reported them (null until
     # a request or an account check has run).
     account_remaining: int | None = None
+    account_remaining_at: datetime | None = None
     updated_at: datetime | None = None
 
 

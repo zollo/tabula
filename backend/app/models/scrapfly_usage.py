@@ -21,4 +21,7 @@ class ScrapflyUsage(Base):
     requests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # The account's remaining credits, as Scrapfly last reported them.
     account_remaining: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    account_remaining_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

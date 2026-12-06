@@ -204,16 +204,26 @@ async def scan(db: AsyncSession, account: SocialAccount) -> int:
         source = settings_service.platform_source(cfg, account.platform)
         # A scan our own pacing deferred continues where it stopped.
         cursor = account.scan_cursor
+        had_posts = account.post_count > 0
+        known = 0
         for _ in range(MAX_SCAN_PAGES):
             page = await client.fetch_page(_profile(account), cursor)
             new = await store_posts(db, account, page.posts)
             total += new
+            known = len({p.external_id for p in page.posts}) - new
             # Stop once a page contained posts we already had.
-            if new < len({p.external_id for p in page.posts}) or not page.next_cursor:
+            if known or not page.next_cursor:
                 break
             cursor = page.next_cursor
         account.scan_cursor = None
         account.last_error = None
+        if source == "scrapfly" and had_posts and total and known <= 1:
+            # Scrapfly only sees the newest page, and it barely overlapped what we
+            # had (one known post may just be the pinned one).
+            account.last_error = (
+                f"Possible gap: Scrapfly's page held {total} new posts and almost no "
+                "known ones, so posts in between may have been missed (scan more often)"
+            )
     except platforms.Throttled as exc:
         # Our own pacing is full: not a failure, just come back when it frees up.
         retry_at = exc.retry_at

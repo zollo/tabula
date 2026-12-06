@@ -81,8 +81,8 @@ class CreditBudget:
         period = period_of(now)
         row = await self._ensure(period)
         # A stale figure is retried once in a while: the account may have renewed.
-        fresh = row is not None and row.updated_at is not None and (
-            _aware(row.updated_at) > now - ACCOUNT_EMPTY_RETRY
+        fresh = row is not None and row.account_remaining_at is not None and (
+            _aware(row.account_remaining_at) > now - ACCOUNT_EMPTY_RETRY
         )
         if fresh and row.account_remaining is not None:
             if row.account_remaining < estimate:
@@ -121,6 +121,7 @@ class CreditBudget:
             values["credits_used"] = ScrapflyUsage.credits_used + (billed - estimate)
         if remaining is not None:
             values["account_remaining"] = remaining
+            values["account_remaining_at"] = values["updated_at"]
         await self.db.execute(
             update(ScrapflyUsage).where(ScrapflyUsage.period == period).values(values)
         )
@@ -143,7 +144,7 @@ class CreditBudget:
         await self.db.execute(
             update(ScrapflyUsage)
             .where(ScrapflyUsage.period == period)
-            .values(account_remaining=remaining, updated_at=now)
+            .values(account_remaining=remaining, account_remaining_at=now, updated_at=now)
         )
         await self.db.commit()
 

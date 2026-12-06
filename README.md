@@ -253,7 +253,10 @@ or API tier is involved, and no browser runs in Tabula.
 
 - **Signed out only.** It sees what a logged-out visitor sees: the profile and
   its latest timeline page. A backfill ends after that first page; scans keep
-  collecting new posts from then on.
+  collecting new posts from then on. If more posts arrive between two scans
+  than that page holds, the ones in between are missed, and the account shows a
+  "Possible gap" note. Switching X to another source later backfills these
+  accounts again, properly.
 - **Credits.** Each page costs Scrapfly credits: 1 on a datacenter IP or 25 on a
   residential one, plus 5 for rendering, and the Unblocker can raise it up to
   *Most credits one page may cost* (sent as `cost_budget`). Refused requests

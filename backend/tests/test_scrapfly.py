@@ -147,6 +147,10 @@ def test_budget_respects_the_account_balance(client):
         await budget.settle(await budget.reserve(6), 6, 6, 4)  # Scrapfly: 4 left
         with pytest.raises(BudgetExhausted, match="4 credits left"):
             await budget.reserve(6)
+        # A request that reports no balance doesn't make the old figure fresh.
+        await budget.settle("2026-12", 0, 0, None)
+        with pytest.raises(BudgetExhausted):
+            await budget.reserve(6)
         # Half a day later the figure is stale: one request may find it renewed.
         stale = CreditBudget(db, 1000, now=lambda: now + timedelta(hours=13))
         await stale.reserve(6)
@@ -195,7 +199,7 @@ def test_unknown_profiles_and_blocked_pages():
             await client.resolve("ghost")
         with pytest.raises(PlatformError) as exc:
             await client.resolve("alice")
-        assert exc.value.retryable and "blocked" in str(exc.value)
+        assert not exc.value.retryable and "blocked" in str(exc.value)
 
     asyncio.run(go())
 
@@ -249,7 +253,7 @@ def test_scrapfly_errors():
     assert throttled.retryable and pacer.holds == [600]
     assert not capped.retryable and "per-request credit cap" in str(capped)
     assert upstream.retryable
-    assert x_error.retryable and "Rate limit exceeded" in str(x_error)
+    assert not x_error.retryable and "Rate limit exceeded" in str(x_error)
     # Refused requests aren't billed.
     assert [s[1] for s in budget.settled] == [0, 0, 0, 0, 6]
 
@@ -389,3 +393,46 @@ def test_account_info_parses_the_answer():
     info = asyncio.run(account_info("k", transport=httpx.MockTransport(answer)))
     assert info == {"plan": "FREE", "period_start": "2026-12-01", "period_end": "2027-01-01",
                     "used": 60, "limit": 1000, "remaining": 940, "concurrency_limit": 5}
+
+
+def test_scrapfly_scans_flag_gaps_and_leaving_scrapfly_backfills_again(
+    client, admin, enabled_user, queued, scrapfly_x
+):
+    _, headers = enabled_user
+    client.patch("/api/settings", headers=admin, json={
+        "platform_sources": {"x": "scrapfly"}, "credentials": {"scrapfly_api_key": "k"}})
+    scrapfly_x.responses += [
+        _page(("UserByScreenName", USER)),
+        _page(("UserTweets", _timeline(_tweet(5), _tweet(9)))),
+        _page(("UserTweets", _timeline(_tweet(12), _tweet(11), _tweet(9), _tweet(5)))),
+        _page(("UserTweets", _timeline(_tweet(30), _tweet(20), _tweet(1)))),  # 1: pinned
+    ]
+    account = client.post("/api/trackings", json={"platform": "x", "handle": "alice"},
+                          headers=headers).json()["social_account"]
+
+    async def go(db):
+        row = await db.get(SocialAccount, uuid.UUID(account["id"]))
+        await scan_service.backfill(db, row, pages=5)
+        await scan_service.scan(db, row)  # overlaps: fine
+        overlapped = row.last_error
+        await scan_service.scan(db, row)  # no overlap but a pinned post: likely gap
+        return overlapped, row.last_error, row.backfill_status
+
+    overlapped, gap, status = _db(go)
+    assert overlapped is None and "Possible gap" in gap and status == "complete"
+
+    # Scrapfly's backfill never reached older history: another source redoes it.
+    client.patch("/api/settings", headers=admin, json={"platform_sources": {"x": "api"}})
+
+    async def status_of(db):
+        row = await db.get(SocialAccount, uuid.UUID(account["id"]), populate_existing=True)
+        return row.backfill_status
+
+    assert _db(status_of) == "pending"
+
+
+def test_cost_cap_never_goes_below_the_fixed_price():
+    sf = Scrapfly(_page(("UserByScreenName", USER), cost=30))
+    options = ScrapflyOptions(unblocker=True, residential=True, max_request_cost=10)
+    asyncio.run(sf.client(options=options).resolve("alice"))
+    assert sf.requests[0].url.params["cost_budget"] == "30"

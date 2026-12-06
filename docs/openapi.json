@@ -2386,6 +2386,18 @@
             ],
             "title": "Account Remaining"
           },
+          "account_remaining_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Remaining At"
+          },
           "updated_at": {
             "anyOf": [
               {

@@ -33,6 +33,7 @@ def upgrade() -> None:
         sa.Column("credits_used", sa.Integer(), nullable=False),
         sa.Column("requests", sa.Integer(), nullable=False),
         sa.Column("account_remaining", sa.Integer(), nullable=True),
+        sa.Column("account_remaining_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
     )
 

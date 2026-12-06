@@ -143,7 +143,9 @@ async def platform_ready(db: AsyncSession, row: SystemSettings, platform: Platfo
     return platform_configured(platform, platform_credentials(row))
 
 
-async def _restart_backfills(db: AsyncSession, switched: list[Platform]) -> None:
+async def _restart_backfills(
+    db: AsyncSession, switched: list[Platform], left_scrapfly: list[Platform]
+) -> None:
     """Cursors from different sources don't mix: unfinished backfills on a platform whose
     source changed start over from the newest post (already stored posts are
     skipped), and the scheduler queues them on the new source's worker."""
@@ -178,6 +180,20 @@ async def _restart_backfills(db: AsyncSession, switched: list[Platform]) -> None
         )
         .execution_options(synchronize_session=False)
     )
+    if left_scrapfly:
+        # Scrapfly only ever reads the newest page, so its "complete" backfills
+        # never reached older history: the new source backfills them properly.
+        await db.execute(
+            sql_update(SocialAccount)
+            .where(SocialAccount.platform.in_(left_scrapfly))
+            .values(
+                backfill_status=BackfillStatus.pending,
+                backfill_cursor=None,
+                backfill_touched_at=None,
+                backfill_finished_at=None,
+            )
+            .execution_options(synchronize_session=False)
+        )
 
 
 async def current_source(db: AsyncSession, platform: Platform) -> str:
@@ -200,6 +216,7 @@ async def update(
     if "enabled_platforms" in changes and changes["enabled_platforms"] is not None:
         changes["enabled_platforms"] = [Platform(p).value for p in changes["enabled_platforms"]]
     switched: list[Platform] = []
+    left_scrapfly: list[Platform] = []
     if changes.get("platform_sources") is not None:
         sources = dict(row.platform_sources or {})
         for key, value in changes["platform_sources"].items():
@@ -218,6 +235,8 @@ async def update(
                 raise Invalid(f"{platform.value} can't be collected through Scrapfly")
             if platform_source(row, platform) != value:
                 switched.append(platform)
+                if platform_source(row, platform) == "scrapfly":
+                    left_scrapfly.append(platform)
             sources[platform.value] = value
         changes["platform_sources"] = sources
     for key, value in changes.items():
@@ -236,7 +255,7 @@ async def update(
                 saved.pop(key, None)
         row.credentials = saved
     if switched:
-        await _restart_backfills(db, switched)
+        await _restart_backfills(db, switched, left_scrapfly)
     await db.commit()
     await db.refresh(row)
     return row

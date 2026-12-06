@@ -70,7 +70,7 @@ export default function ScrapflyCollection({ settings, onSave }: Props) {
         <strong>{usage.credits_used}</strong> of {budget} credits used in {usage.period} over{" "}
         {usage.requests} requests, about {pagesLeft} more pages at {perPage} credits each.
         {usage.account_remaining !== null && (
-          <> The account had {usage.account_remaining} credits left at {formatDateTime(usage.updated_at)}.</>
+          <> The account had {usage.account_remaining} credits left at {formatDateTime(usage.account_remaining_at)}.</>
         )}
       </p>
 

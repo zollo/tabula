@@ -58,6 +58,7 @@ async def _read(db: AsyncSession, row: SystemSettings) -> SystemSettingsRead:
             credits_used=usage.credits_used if usage else 0,
             requests=usage.requests if usage else 0,
             account_remaining=usage.account_remaining if usage else None,
+            account_remaining_at=usage.account_remaining_at if usage else None,
             updated_at=usage.updated_at if usage else None,
         ),
     )
