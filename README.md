@@ -272,7 +272,9 @@ or API tier is involved, and no browser runs in Tabula.
   account's credits from Scrapfly's `/account` endpoint for free.
 - **Residential proxies and the Unblocker** are off by default; an admin turns
   them on in the Scrapfly card. X tends to block datacenter IPs, so the source
-  may not get through without them.
+  may not get through without them. They route around X's bot protections
+  through Scrapfly, the one exception to Tabula never evading bot checks
+  itself.
 
 ### Google sign-in
 
