@@ -4,6 +4,7 @@ from app.models.platform import PLATFORM_LABELS, Platform
 from app.models.post import Post, PostKind
 from app.models.request_pacer import RequestPacer
 from app.models.scraper_session import ScraperSession, SessionStatus
+from app.models.scrapfly_usage import ScrapflyUsage
 from app.models.social_account import BackfillStatus, SocialAccount
 from app.models.system_settings import SystemSettings
 from app.models.tracking import Tracking
@@ -18,6 +19,7 @@ __all__ = [
     "PostKind",
     "RequestPacer",
     "ScraperSession",
+    "ScrapflyUsage",
     "SessionStatus",
     "SocialAccount",
     "SystemSettings",

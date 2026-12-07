@@ -45,8 +45,8 @@ config:
 # SECRET_KEY, POSTGRES_PASSWORD (required); BOOTSTRAP_ADMIN_PASSWORD
 # (optional: if unset, a random password is generated and printed in the backend
 # log on first start); GOOGLE_CLIENT_SECRET (optional, enables Google sign-in
-# with config.GOOGLE_CLIENT_ID); X_BEARER_TOKEN, REDDIT_CLIENT_SECRET (optional
-# platform credentials). When empty the chart creates a Secret from `secrets` below.
+# with config.GOOGLE_CLIENT_ID); X_BEARER_TOKEN, REDDIT_CLIENT_SECRET,
+# SCRAPFLY_API_KEY (optional platform credentials). When empty the chart creates a Secret from `secrets` below.
 existingSecret: ""
 
 # -- Sensitive settings, used only when existingSecret is empty. Prefer an
@@ -58,6 +58,7 @@ secrets: {}
 #  GOOGLE_CLIENT_SECRET: ""
 #  X_BEARER_TOKEN: ""
 #  REDDIT_CLIENT_SECRET: ""
+#  SCRAPFLY_API_KEY: ""
 
 backend:
   replicaCount: 2

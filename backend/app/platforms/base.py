@@ -31,6 +31,10 @@ class Throttled(PlatformError):
         self.retry_at = retry_at
 
 
+class BudgetExhausted(Throttled):
+    """A paid service's credit budget is spent: wait until `retry_at` (not a failure)."""
+
+
 class PlatformNotConfigured(PlatformError):
     """Credentials for this platform are missing (see System settings)."""
 

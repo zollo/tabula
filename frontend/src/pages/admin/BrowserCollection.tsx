@@ -92,6 +92,7 @@ export default function BrowserCollection({ settings, onSave }: Props) {
       ...settings.browser_platforms,
       ...settings.public_platforms,
       ...settings.archive_platforms,
+      ...settings.scrapfly_platforms,
     ]),
   ];
 
@@ -133,6 +134,9 @@ export default function BrowserCollection({ settings, onSave }: Props) {
                 )}
                 {settings.archive_platforms.includes(p) && (
                   <option value="archive">Arctic Shift archive (no login)</option>
+                )}
+                {settings.scrapfly_platforms.includes(p) && (
+                  <option value="scrapfly">Scrapfly (paid credits, no login)</option>
                 )}
               </select>
             </div>

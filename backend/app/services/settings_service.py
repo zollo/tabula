@@ -25,6 +25,7 @@ CREDENTIAL_FIELDS: dict[str, bool] = {
     "reddit_client_secret": True,
     "reddit_user_agent": False,
     "bluesky_appview_url": False,
+    "scrapfly_api_key": True,
 }
 
 
@@ -44,6 +45,10 @@ async def get(db: AsyncSession) -> SystemSettings:
             browser_page_interval_seconds=20,
             browser_daily_page_cap=400,
             public_request_interval_seconds=10,
+            scrapfly_monthly_credit_budget=800,
+            scrapfly_max_request_cost=40,
+            scrapfly_unblocker=False,
+            scrapfly_residential=False,
         )
         db.add(row)
         await db.commit()
@@ -88,7 +93,9 @@ BROWSER_PLATFORMS = (Platform.x, Platform.reddit)
 PUBLIC_PLATFORMS = (Platform.reddit,)
 # Platforms whose posts can be read from a third-party archive (Arctic Shift).
 ARCHIVE_PLATFORMS = (Platform.reddit,)
-SOURCES = ("api", "browser", "public", "archive")
+# Platforms whose posts can be read through the Scrapfly API (a paid service).
+SCRAPFLY_PLATFORMS = (Platform.x,)
+SOURCES = ("api", "browser", "public", "archive", "scrapfly")
 
 
 def _supported(platform: Platform, source: str) -> bool:
@@ -98,6 +105,8 @@ def _supported(platform: Platform, source: str) -> bool:
         return platform in PUBLIC_PLATFORMS
     if source == "archive":
         return platform in ARCHIVE_PLATFORMS
+    if source == "scrapfly":
+        return platform in SCRAPFLY_PLATFORMS
     return source == "api"
 
 
@@ -106,7 +115,8 @@ def _effective(platform: Platform, source: str) -> str:
 
 
 def platform_source(row: SystemSettings, platform: Platform) -> str:
-    """'api', 'browser', 'public' or 'archive': where this platform's posts come from."""
+    """'api', 'browser', 'public', 'archive' or 'scrapfly': where this platform's posts
+    come from."""
     return _effective(platform, (row.platform_sources or {}).get(platform.value, "api"))
 
 
@@ -128,10 +138,14 @@ async def platform_ready(db: AsyncSession, row: SystemSettings, platform: Platfo
         return await scraper_session_service.has_usable_session(db, platform)
     if source in ("public", "archive"):
         return True  # nothing to configure
+    if source == "scrapfly":
+        return bool(platform_credentials(row)["scrapfly_api_key"])
     return platform_configured(platform, platform_credentials(row))
 
 
-async def _restart_backfills(db: AsyncSession, switched: list[Platform]) -> None:
+async def _restart_backfills(
+    db: AsyncSession, switched: list[Platform], left_scrapfly: list[Platform]
+) -> None:
     """Cursors from different sources don't mix: unfinished backfills on a platform whose
     source changed start over from the newest post (already stored posts are
     skipped), and the scheduler queues them on the new source's worker."""
@@ -166,6 +180,20 @@ async def _restart_backfills(db: AsyncSession, switched: list[Platform]) -> None
         )
         .execution_options(synchronize_session=False)
     )
+    if left_scrapfly:
+        # Scrapfly only ever reads the newest page, so its "complete" backfills
+        # never reached older history: the new source backfills them properly.
+        await db.execute(
+            sql_update(SocialAccount)
+            .where(SocialAccount.platform.in_(left_scrapfly))
+            .values(
+                backfill_status=BackfillStatus.pending,
+                backfill_cursor=None,
+                backfill_touched_at=None,
+                backfill_finished_at=None,
+            )
+            .execution_options(synchronize_session=False)
+        )
 
 
 async def current_source(db: AsyncSession, platform: Platform) -> str:
@@ -188,20 +216,27 @@ async def update(
     if "enabled_platforms" in changes and changes["enabled_platforms"] is not None:
         changes["enabled_platforms"] = [Platform(p).value for p in changes["enabled_platforms"]]
     switched: list[Platform] = []
+    left_scrapfly: list[Platform] = []
     if changes.get("platform_sources") is not None:
         sources = dict(row.platform_sources or {})
         for key, value in changes["platform_sources"].items():
             platform = Platform(key.value if isinstance(key, Platform) else key)
             if value not in SOURCES:
-                raise Invalid(f"Unknown source {value!r} (use api, browser, public or archive)")
+                raise Invalid(
+                    f"Unknown source {value!r} (use api, browser, public, archive or scrapfly)"
+                )
             if value == "browser" and platform not in BROWSER_PLATFORMS:
                 raise Invalid(f"{platform.value} can't be collected with a browser")
             if value == "public" and platform not in PUBLIC_PLATFORMS:
                 raise Invalid(f"{platform.value} can't be collected without a login")
             if value == "archive" and platform not in ARCHIVE_PLATFORMS:
                 raise Invalid(f"{platform.value} can't be collected from an archive")
+            if value == "scrapfly" and platform not in SCRAPFLY_PLATFORMS:
+                raise Invalid(f"{platform.value} can't be collected through Scrapfly")
             if platform_source(row, platform) != value:
                 switched.append(platform)
+                if platform_source(row, platform) == "scrapfly":
+                    left_scrapfly.append(platform)
             sources[platform.value] = value
         changes["platform_sources"] = sources
     for key, value in changes.items():
@@ -209,6 +244,11 @@ async def update(
             setattr(row, key, value)
     if row.default_scan_interval_minutes < row.min_scan_interval_minutes:
         raise Invalid("The default scan interval can't be shorter than the minimum")
+    if row.scrapfly_unblocker and row.scrapfly_residential and row.scrapfly_max_request_cost < 30:
+        raise Invalid(
+            "With residential proxies a Scrapfly page costs at least 30 credits; "
+            "raise the per-page cap to 30 or more"
+        )
     if credentials:
         saved = dict(row.credentials or {})
         for key, value in credentials.items():
@@ -220,7 +260,7 @@ async def update(
                 saved.pop(key, None)
         row.credentials = saved
     if switched:
-        await _restart_backfills(db, switched)
+        await _restart_backfills(db, switched, left_scrapfly)
     await db.commit()
     await db.refresh(row)
     return row

@@ -30,8 +30,8 @@ class SystemSettings(TimestampMixin, Base):
     credentials: Mapped[dict[str, str]] = mapped_column(JSONType, nullable=False, default=dict)
     # Where each platform's posts come from: "api" (default), "browser"
     # ({"x": "browser"}; X and Reddit only), "public" (Reddit only: its
-    # public .json pages, no login or credentials) or "archive" (Reddit only:
-    # the Arctic Shift archive).
+    # public .json pages, no login or credentials), "archive" (Reddit only:
+    # the Arctic Shift archive) or "scrapfly" (X only: the Scrapfly API).
     platform_sources: Mapped[dict[str, str]] = mapped_column(
         JSONType, nullable=False, default=dict
     )
@@ -46,3 +46,15 @@ class SystemSettings(TimestampMixin, Base):
     public_request_interval_seconds: Mapped[int] = mapped_column(
         Integer, nullable=False, default=10
     )
+    # Scrapfly (the "scrapfly" source). Tabula stops sending once this many
+    # credits are spent in a calendar month (UTC); 0 stops it altogether.
+    scrapfly_monthly_credit_budget: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=800
+    )
+    # The most one request may cost (Scrapfly's `cost_budget`, read with the
+    # Unblocker on), and what each request reserves from the monthly budget.
+    scrapfly_max_request_cost: Mapped[int] = mapped_column(Integer, nullable=False, default=40)
+    # Opt-in: Scrapfly's Unblocker (anti-bot bypass) and residential proxies.
+    # Tabula's own code never evades bot checks; these hand that to Scrapfly.
+    scrapfly_unblocker: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    scrapfly_residential: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

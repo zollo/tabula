@@ -17,7 +17,9 @@ os.environ["BOOTSTRAP_ADMIN_EMAIL"] = "admin@example.com"
 os.environ["BOOTSTRAP_ADMIN_PASSWORD"] = "admin-password"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 # Never talk to a real platform from tests.
-for _key in ("X_BEARER_TOKEN", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"):
+for _key in (
+    "X_BEARER_TOKEN", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "SCRAPFLY_API_KEY"
+):
     os.environ[_key] = ""
 
 import pytest  # noqa: E402

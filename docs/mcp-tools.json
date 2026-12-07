@@ -12,6 +12,7 @@
     "delete_browser_session": "Saved browser logins are admin configuration.",
     "delete_user": "Account management stays in the web UI.",
     "export_posts": "Returns a file download; list_posts returns the same posts as data.",
+    "get_scrapfly_account": "Admin configuration (the Scrapfly account) stays in the web UI.",
     "get_system_settings": "Admin configuration (platform credentials) stays in the web UI.",
     "google_authorize": "Browser sign-in flow.",
     "google_link": "Browser sign-in flow; needs a password sign-in.",

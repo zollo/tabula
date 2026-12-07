@@ -77,6 +77,7 @@ EXCLUDED: dict[str, str] = {
     "delete_user": "Account management stays in the web UI.",
     "get_system_settings": "Admin configuration (platform credentials) stays in the web UI.",
     "update_system_settings": "Admin configuration (platform credentials) stays in the web UI.",
+    "get_scrapfly_account": "Admin configuration (the Scrapfly account) stays in the web UI.",
     "list_browser_sessions": "Saved browser logins are admin configuration.",
     "create_browser_session": "Saved browser logins are admin configuration.",
     "update_browser_session": "Saved browser logins are admin configuration.",

@@ -142,7 +142,7 @@ async def add_tracking(
                     )
                 # The API has no browser: the browser worker looks it up.
                 profile = await dispatch.resolve_in_browser(platform, handle)
-            elif source in ("public", "archive"):
+            elif source in ("public", "archive", "scrapfly"):
                 # Paced like the workers' requests; a busy pacer reads as "try again".
                 client = await scan_service.client_for(
                     db, platform, cfg, max_wait=timedelta(seconds=20)
@@ -155,6 +155,8 @@ async def add_tracking(
                 profile = await client.resolve(handle)
         except platforms.ProfileNotFound as exc:
             raise NotFound(str(exc)) from exc
+        except platforms.BudgetExhausted as exc:
+            raise Invalid(f"{PLATFORM_LABELS[platform]} can't be looked up now: {exc}") from exc
         except platforms.Throttled as exc:
             raise Invalid(
                 f"{PLATFORM_LABELS[platform]} is busy with other requests; try again in a minute"
