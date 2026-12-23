@@ -6,6 +6,8 @@ import os
 import tempfile
 from datetime import UTC, datetime, timedelta
 
+import bcrypt
+
 # Must be set before the app (and its settings/engine) is imported.
 _DB_DIR = tempfile.mkdtemp(prefix="tabula-test-")
 # TABULA_TEST_DATABASE_URL runs the suite against a real Postgres instead.
@@ -19,6 +21,11 @@ os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 # Never talk to a real platform from tests.
 for _key in ("X_BEARER_TOKEN", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"):
     os.environ[_key] = ""
+
+# Hash at bcrypt's lowest cost: the default takes ~0.2 s per sign-up and sign-in, which was
+# most of the suite's run time.
+_gensalt = bcrypt.gensalt
+bcrypt.gensalt = lambda rounds=4, prefix=b"2b": _gensalt(4, prefix)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
