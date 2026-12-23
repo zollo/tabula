@@ -38,7 +38,6 @@ jobs:
 
   smoke:
     name: Smoke
-    needs: [backend, frontend]
     uses: zollo/platform/.github/workflows/compose-smoke.yml@main
     with:
       health-url: http://localhost:8000/api/health/ready
